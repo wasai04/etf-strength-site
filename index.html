@@ -133,7 +133,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
     <section class="panel stack" id="tblPanel">
       <div class="head"><h2>每檔明細</h2>
-        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和 0050 比的欄位，「漲」的顏色＝比 0050 好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在左側欄的篩選）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。">未經空頭驗證</span></span>
+        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和 0050 比的欄位，「漲」的顏色＝比 0050 好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。">未經空頭驗證</span></span>
           <span class="colctl"><details class="cols"><summary class="btn btn-fill">顯示欄位 ▾</summary><div class="colbox" id="colbox"></div></details><button type="button" class="btn" id="colReset">回復預設欄位</button><button type="button" class="btn" data-csv="tbl">下載 CSV</button><button type="button" class="btn" id="mkClear" hidden>清除標註</button></span></div></div>
       <div class="topscroll" aria-hidden="true"><div></div></div>
       <div class="tblwrap" role="region" aria-label="總覽明細表" tabindex="0"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -208,7 +208,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
     <section class="panel stack">
       <h2>使用前要知道的事</h2>
       <ul class="plainlist">
-        <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021～2026 年是台灣半導體與 AI 的大多頭，換成 2022 年這種空頭，結果可能完全相反。</li>
+        <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021 年以後是台灣半導體與 AI 的大多頭，換成 2022 年這種空頭，結果可能完全相反。</li>
         <li>所有數字都假設買了就一直持有（一次投入或定期定額，中途不賣）。<br>進進出出的實際報酬可能差很多，例如標「靠爆發」的，錯過那幾段急漲就不會贏 0050。</li>
         <li>期間愈短，分類愈只代表那一段行情。<br><span id="periodNotes"></span></li>
         <li>名單只有目前掛牌的 ETF，已下市的不在裡面（存活者偏差）。</li>
@@ -270,11 +270,11 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 <script src="assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
 <script src="assets/chart.js?v=20261120i"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
 <script src="assets/table.js?v=20261120"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
-<script src="assets/ui.js?v=20261120"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
+<script src="assets/ui.js?v=20261205"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
-const FLAG_TIP = { hv: "歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在左側欄的篩選）。", bu: "贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+const FLAG_TIP = { hv: "歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近 0050" : c;
 const BN = "0050";   // 基準的代號（美股頁隨分區換）；共用的圖表程式 assets/chart.js 用這個名字
 const BN_LABEL = "0050 ";   // 說明文字裡怎麼稱呼基準（台股寫 0050、美股寫「基準」）；chart.js 的圖例用
@@ -359,6 +359,8 @@ function showPage(p, push) {
 document.addEventListener("click", e => {
   const t = e.target.closest('[role="tab"][data-page]'); if (t) showPage(t.dataset.page, true);   // body 也有 data-page（目前分頁），只認分頁按鈕
 });
+// 分頁按鈕指向它控制的分頁區塊（無障礙，2026-12-05）
+document.querySelectorAll('[role="tab"][data-page]').forEach(b => b.setAttribute("aria-controls", "page-" + b.dataset.page));
 // 手機版：「設定」打開抽屜，「完成」關閉；手機上說明文字裡的「左側欄」改成「設定」
 document.addEventListener("click", e => {
   if (e.target.closest("#openSet")) document.body.classList.add("drawer");

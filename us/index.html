@@ -180,8 +180,8 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
             <label for="weeks" class="sub">週數</label><input type="range" id="weeks" min="1" max="4" step="1"><div class="rticks" id="tk-weeks" aria-hidden="true"></div>
             <label for="burst" class="sub">漲幅</label><input type="range" id="burst" min="1" max="30" step="0.5"><div class="rticks" id="tk-burst" aria-hidden="true"></div>
             <p class="hint">預設 <span class="def" data-k="weeks"></span>內上漲 <span class="def" data-k="burst"></span>。</p><p class="hint" id="calib"></p></div>
-          <div class="ctl"><label for="tie"><span class="term" tabindex="0" data-tip="年化報酬和基準直接相減。&#10;例：設 ±1.5%、基準年化 11% 時，年化 9.5%～12.5%、而且最大回撤和基準相差 3% 以內的，算接近基準。&#10;追蹤同一指數的 ETF（例如 VOO、IVV 對 SPY）會落在這裡；年化接近但回撤差很多的，照划算線分到其他四類。&#10;參考：5 年累積下來，±1% 約差 5%、±1.5% 約差 7%、±2% 約差 10%。">接近基準的年化區間</span><output id="o-tie"></output></label>
-            <input type="range" id="tie" min="0" max="5" step="0.25"><div class="rticks" id="tk-tie" aria-hidden="true"></div><p class="hint">報酬和基準差多少以內算接近（回撤也要相差 3% 以內）。<br>預設 ±<span class="def" data-k="tie"></span>。</p></div>
+          <div class="ctl"><label for="tie"><span class="term" tabindex="0" data-tip="年化報酬和基準直接相減。&#10;例：設 ±1.5%、基準年化 11% 時，年化 9.5%～12.5%、而且最大回撤和基準相差 3% 以內的（股票區；債券、加密貨幣不同，見拉桿下方），算接近基準。&#10;追蹤同一指數的 ETF（例如 VOO、IVV 對 SPY）會落在這裡；年化接近但回撤差很多的，照划算線分到其他四類。&#10;參考：5 年累積下來，±1% 約差 5%、±1.5% 約差 7%、±2% 約差 10%。">接近基準的年化區間</span><output id="o-tie"></output></label>
+            <input type="range" id="tie" min="0" max="5" step="0.25"><div class="rticks" id="tk-tie" aria-hidden="true"></div><p class="hint">報酬和基準差多少以內算接近（回撤也要相差 <span class="ndval">3%</span> 以內）。<br>預設 ±<span class="def" data-k="tie"></span>。</p></div>
         </div>
         <div class="row"><button type="button" class="btn" id="reset">回到預設門檻</button></div>
       </details>
@@ -202,7 +202,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
     <section class="panel stack" id="tblPanel">
       <div class="head"><h2>每檔明細</h2>
-        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在左側欄的篩選）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。">未經空頭驗證</span></span>
+        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。">未經空頭驗證</span></span>
           <span class="colctl"><details class="cols"><summary class="btn btn-fill">顯示欄位 ▾</summary><div class="colbox" id="colbox"></div></details><button type="button" class="btn" id="colReset">回復預設欄位</button><button type="button" class="btn" data-csv="tbl">下載 CSV</button><button type="button" class="btn" id="mkClear" hidden>清除標註</button></span></div></div>
       <div class="topscroll" aria-hidden="true"><div></div></div>
       <div class="tblwrap" role="region" aria-label="總覽明細表" tabindex="0"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -218,7 +218,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
         <div class="stack adj"><h3 class="adjh">選一次大跌</h3><div class="chips" id="eps" role="group" aria-label="選一次大跌"></div></div>
       </section>
       <section class="panel stack pctl" id="crashPanel" aria-label="大跌門檻"><h2>大跌門檻</h2><div class="controls">
-        <div class="ctl"><label for="epth"><span class="term" tabindex="0" data-tip="基準從高點跌超過這個幅度、之後再回到高點，算一次大跌（最近一次可能還沒回到高點，也列出來）。&#10;1999 年以來 SPY（含息、不扣稅）跌超過 30% 的有 3 次：2000 年網路泡沫 47.5%、2008 年金融海嘯 55.2%、2020 年疫情 33.7%；上限 30%，拉到最右邊只剩這三次。債券區的基準 AGG 跌得淺，預設 8%（2003 年以來 3 次：2008、2020 年 3 月、2020～2022 升息）。&#10;調低會多出幾次較小的回檔。&#10;高波動也用這裡的大跌來算。">跌超過</span><output id="o-epth"></output></label>
+        <div class="ctl"><label for="epth"><span class="term" tabindex="0" data-tip="基準從高點跌超過這個幅度、之後再回到高點，算一次大跌（最近一次可能還沒回到高點，也列出來）。&#10;1999 年以來 SPY（含息、不扣稅）跌超過 30% 的有 3 次：2000 年網路泡沫 47.5%、2008 年金融海嘯 55.2%、2020 年疫情 33.7%；上限 30%，拉到最右邊只剩這三次。債券區的基準 AGG 跌得淺，預設 8%（2003 年以來 3 次：2008、2020 年 3 月、2020～2022 升息）；加密貨幣區的基準 IBIT 預設 20%。&#10;調低會多出幾次較小的回檔。&#10;高波動也用這裡的大跌來算。">跌超過</span><output id="o-epth"></output></label>
         <input type="range" id="epth" min="5" max="30" step="1"><div class="rticks" id="tk-epth" aria-hidden="true"></div><p class="hint">基準跌多少算一次大跌。<br>預設 <span class="def" data-k="epth"></span>（這一區資料起點以來 <span id="epthN"></span> 次）。</p></div>
       </div></section>
     </div>
@@ -294,8 +294,8 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
     </section>
     <section class="panel stack">
       <h2>槓桿 ETF 跟「原型 × 倍數」差多少</h2>
-      <p class="foot"><span class="term" tabindex="0" data-tip="理論值＝原型每天的漲跌都剛好放大 N 倍、沒有波動耗損和費用時的結果，也就是原型的累積倍數取 N 次方（原型漲 1 倍、3 倍槓桿的理論值是 2³＝8 倍）。&#10;把槓桿 ETF 和理論值都換成連續複利後相減、再除以年數，換回每年多賺或少賺幾 %（負數＝少賺）。&#10;理論上約等於 −(倍數² − 倍數) × 原型年化波動率² ÷ 2 −（倍數 − 1）× 短期利率 − 費用：和原型漲跌無關，和波動、倍數、利率有關。&#10;例：3 倍、波動 20% 的原型，光波動每年約少 12%；利率 5% 時再少約 10%，所以利率高的年份耗損明顯較大。&#10;每個持有期間都從每一週各起算一次（各段重疊）。">比理論值（年化）</span>＝槓桿 ETF 每年比理論值多賺或少賺幾 %，負數＝少賺，也就是每天重設倍數的耗損；波動越大、倍數越高、利率越高，少賺越多。<br>看兩件事：<strong>比理論值</strong>看成本，和這段行情漲跌無關，適合比較哪一檔的結構成本低；<strong>贏過以為的 N 倍</strong>看行情，原型單邊大漲時槓桿常超過 N 倍，小漲、盤整時幾乎贏不了。<br>
-        中位數＝一半的起點比它多、一半比它少；第 10～90 百分位＝中間八成的起點落在這個範圍。</p>
+      <p class="foot"><span class="term" tabindex="0" data-tip="理論值：原型每天的漲跌都剛好放大 N 倍、沒有耗損和費用時的結果。例：原型漲 1 倍，3 倍槓桿的理論值是 2³＝8 倍。&#10;&#10;比理論值：兩者換成連續複利後相減、除以年數，就是每年多賺或少賺幾 %。&#10;&#10;少賺多少，大約是三項加起來：&#10;・波動：(N² − N) × 原型年化波動率² ÷ 2&#10;・利率：(N − 1) × 短期利率&#10;・費用率&#10;例：3 倍、波動 20%、利率 5%，每年約少 12%＋10%＋費用。&#10;&#10;和原型漲跌無關，所以適合比哪一檔的結構成本低。">比理論值（年化）</span>：槓桿 ETF 每年比理論值多賺或少賺幾 %，負數＝少賺，也就是每天重設倍數的耗損。<br>看兩件事：<strong>比理論值</strong>看結構成本，和行情無關；<strong>贏過以為的 N 倍</strong>看行情，原型單邊大漲時常超過 N 倍，盤整時幾乎贏不了。<br>
+        中位數、第 10～90 百分位：每一週都當一次起點（各段重疊），一半的起點高於中位數，中間八成的起點落在百分位範圍內。</p>
       <div class="adj"><div class="row" style="gap:8px 14px"><span class="lbl">持有期間</span><div class="seg" id="levH" role="group" aria-label="持有期間"></div></div></div>
       <div class="tblwrap" role="region" aria-label="槓桿耗損表" tabindex="0"><table id="levtbl"><thead></thead><tbody></tbody></table></div>
       <p class="foot" id="levnote"></p>
@@ -313,7 +313,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
     <section class="panel stack">
       <h2>使用前要知道的事</h2>
       <ul class="plainlist">
-        <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021～2026 年是美國大型科技與 AI 的大多頭；換成 2000～2002 網路泡沫、2022 年升息這種期間，結果可能完全相反。</li>
+        <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021 年以後是美國大型科技與 AI 的大多頭；換成 2000～2002 網路泡沫、2022 年升息這種期間，結果可能完全相反。</li>
         <li>ETF 分成五區，各跟自己的基準比：股票 SPY（標普 500）、債券 AGG（美國綜合債券）、原物料 GLD（黃金）、加密貨幣 IBIT（比特幣現貨）、槓桿 SPY。<br>不同區的類別不能直接比：債券區的「穩強」是贏 AGG，不是贏股市。</li>
         <li>「股息扣 30% 預扣稅」是台灣居民的稅率：打開後每次配息只把 70% 再投入，基準也一樣扣。<br>這裡每一筆配息都扣；實際上利息類配息、資本利得分配、資本返還對非美國居民原則上不預扣，所以債券、原物料策略型（例如 PDBC、COMT）、選擇權收益型扣稅後偏低，SPY 這類一年約差 0.4 個百分點。實際以券商的扣繳憑單（1042-S）為準。</li>
         <li>所有數字都假設買了就一直持有（一次投入或定期定額，中途不賣）。<br>進進出出的實際報酬可能差很多，例如標「靠爆發」的，錯過那幾段急漲就不會贏基準。</li>
@@ -331,7 +331,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
           <dt>划算線是什麼</dt>
           <dd>散布圖的綠色斜虛線。<br>線上每一點的「年化報酬 ÷ 最大回撤」都和基準一樣，這個比值叫 Calmar 比率，基金評比常用。<br>線的上方＝每承受 1% 回撤換到的報酬比基準多。<br>基準年化是負的時候這個比值沒有意義，改成只看最大回撤有沒有比基準深。</dd>
           <dt>兩條線怎麼切出五類</dt>
-          <dd>先看是不是接近基準：年化相差 ±<span class="tieval">1.5%</span> 以內，而且最大回撤相差 3% 以內。<br>不是的話，看年化比基準高或低，再看在划算線上方還是下方。<br>所以右上角（報酬更高、跌得更少）除了接近基準的，都是穩強；左下角除了接近基準的，都是弱。<br>年化差不多、回撤卻差很多的<span id="nearEx"></span>，不算接近，照划算線分類。</dd>
+          <dd>先看是不是接近基準：年化相差 ±<span class="tieval">1.5%</span> 以內，而且最大回撤相差 <span class="ndval">3%</span> 以內。<br>不是的話，看年化比基準高或低，再看在划算線上方還是下方。<br>所以右上角（報酬更高、跌得更少）除了接近基準的，都是穩強；左下角除了接近基準的，都是弱。<br>年化差不多、回撤卻差很多的<span id="nearEx"></span>，不算接近，照划算線分類。</dd>
           <dt>標記：靠爆發</dt>
           <dd>贏基準超過 <span class="tieval">1.5%</span>（接近基準的年化區間），但拿掉少數幾段急漲（爆發段）、基準也拿掉同樣那幾週之後就不贏。<br>這種 ETF 的領先集中在那幾週，中途進出錯過就拿不到。<br>漲跌比基準猛的（例如槓桿型）比較容易被標到。</dd>
           <dt>標記：未經空頭驗證</dt>
@@ -399,11 +399,11 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 <script src="../assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
 <script src="../assets/chart.js?v=20261120i"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
 <script src="../assets/table.js?v=20261120"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
-<script src="../assets/ui.js?v=20261120"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
+<script src="../assets/ui.js?v=20261205"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
-const FLAG_TIP = { hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在左側欄的篩選）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+const FLAG_TIP = { hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近基準" : c;
 const colorOf = c => `var(${CATS.find(x => x[0] === c)[1]})`;
 let REGIONS = [], TYPES = [];
@@ -488,6 +488,8 @@ $("levGo").onclick = () => { showPage("lev", true); scrollTo(0, 0); };
 document.addEventListener("click", e => {
   const t = e.target.closest('[role="tab"][data-page]'); if (t) showPage(t.dataset.page, true);   // body 也有 data-page（目前分頁），只認分頁按鈕
 });
+// 分頁按鈕指向它控制的分頁區塊（無障礙，2026-12-05）
+document.querySelectorAll('[role="tab"][data-page]').forEach(b => b.setAttribute("aria-controls", "page-" + b.dataset.page));
 // 手機版：「設定」打開抽屜，「完成」關閉；手機上說明文字裡的「左側欄」改成「設定」
 document.addEventListener("click", e => {
   if (e.target.closest("#openSet")) document.body.classList.add("drawer");
@@ -579,6 +581,7 @@ function renderCore(light) {   // light：拖時間軸途中只更新檔數和�
   $("o-hv").textContent = $("hv").value + "%";
   document.querySelectorAll(".hvval").forEach(el => el.textContent = $("hv").value + "%"); document.querySelectorAll(".epthval").forEach(el => el.textContent = $("epth").value + "%");
   document.querySelectorAll(".tieval").forEach(el => el.textContent = f1(P.tie) + "%");
+  document.querySelectorAll(".ndval").forEach(el => el.textContent = f1(P.nearDd) + "%");   // 回撤容許依分區（債券 1%、加密貨幣 4%），2026-12-05 稽核 7 M1
   $("o-epth").textContent = $("epth").value + "%";
   $("catdefs").innerHTML = CATS.map(([c, v]) => `<dt><span class="dot" style="--c:var(${v})"></span>${CAT_NAME(c)}</dt><dd>${PLAIN[c]}<small>${RULE(P)[c]}</small></dd>`).join("");
   syncPeriod();
