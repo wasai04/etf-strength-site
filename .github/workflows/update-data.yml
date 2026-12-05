@@ -95,7 +95,7 @@ jobs:
         if: steps.asof.outputs.skip == 'false'
         run: |
           mkdir -p prev
-          last=$(gh release list --limit 20 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName // ""')
+          last=$(gh release list --limit 20 --json tagName --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.tagName) | last | .tagName // ""')
           echo "上一版：${last:-（沒有）}"
           if [ -n "$last" ]; then gh release download "$last" --dir prev --pattern "*.json"; fi
 
@@ -160,12 +160,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: 下載要發布的那一版資料
-        # 資料更新時直接用 data 這次建立的版本；不要去查 Release 清單——剛建好的 Release 隔十秒左右還查不到，
-        # 2026-12-05 排程因此發布了上一版（data-2026-11-27）。push、手動 redeploy 時 data 沒跑，才查清單。
+        # 資料更新時直接用 data 這次建立的版本；push、手動 redeploy 時 data 沒跑，才查 Release 清單。
+        # 清單照版本名稱（data-日期）排序，不照 createdAt：createdAt 是被標記的 commit 的時間，幾版標在同一個 commit 上時會一樣，
+        # 2026-12-05 排程因此發布了上一版（data-2026-11-27，和 data-2026-12-04 同標在 5da6e72）。上面「下載上一版」也一樣。
         run: |
           tag="${{ needs.data.outputs.tag || inputs.tag }}"
           if [ -z "$tag" ]; then
-            tag=$(gh release list --limit 20 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName // ""')
+            tag=$(gh release list --limit 20 --json tagName --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.tagName) | last | .tagName // ""')
           fi
           if [ -z "$tag" ]; then echo "還沒有任何一版資料"; exit 1; fi
           echo "發布資料版本：$tag"
