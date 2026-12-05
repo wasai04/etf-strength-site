@@ -60,8 +60,10 @@ ZONE_BENCH = {"股票": "SPY", "債券": "AGG", "原物料": "GLD", "加密貨�
 # hv（高波動門檻）、epth（大跌門檻）只有頁面用。
 # 2026-11-17 依稽核 6（_local/audit-6-*）JC 定：債券大跌門檻 10% → 8%（10% 只抓到 2 次、只有 2008 回到高點；8% 多抓 2020-03），
 # 加密貨幣 tie／near_dd 5%／10% → 2%／4%（同資產基金的差距來自費用、轉倉成本，不隨波動放大；BITO 一年少 2.2% 不該算接近）
-ZONE_DEFAULTS = {"債券": {"tie": 0.005, "near_dd": 0.01, "burst": 0.025, "hv": 0.02, "epth": 0.08},
-                 "加密貨幣": {"tie": 0.02, "near_dd": 0.04, "burst": 0.25, "hv": 0.15, "epth": 0.20}}
+# 2026-12-05 依稽核 7（_local/audit-7-*）JC 定：加密貨幣 tie 2% → 1.5%（IBIT 一年跌 47%，年化直接相減把 BITO 的差距壓到 1.7%，又算回接近；
+#   四段不同行情試算只有 BITO 變分類）；債券 verify_tie 1% → 0.5%（空頭驗證的年化容許比照 tie 縮放，短債每年輸 AGG 0.5～1% 不算通過）
+ZONE_DEFAULTS = {"債券": {"tie": 0.005, "near_dd": 0.01, "burst": 0.025, "hv": 0.02, "epth": 0.08, "verify_tie": 0.005},
+                 "加密貨幣": {"tie": 0.015, "near_dd": 0.04, "burst": 0.25, "hv": 0.15, "epth": 0.20}}
 EQUITY_ALT = {"Defined Outcome", "Derivative Income", "Equity Hedged"}
 # 槓桿 ETF：(倍數, 1 倍原型)。原型是同一指數的 ETF 或個股；指數不完全相同的標「近似」。
 LEVERAGE = {
@@ -372,7 +374,7 @@ def main():
             zk = keep[keep["zone"] == zone]
             for _, r in zk.iterrows():
                 if r["s"] in px:
-                    ver[(r["s"], rate)] = tw.verify(px[r["s"]], b, end, eps, a.verify_tie)
+                    ver[(r["s"], rate)] = tw.verify(px[r["s"]], b, end, eps, zd.get("verify_tie", a.verify_tie))
             for n in WINDOWS:
                 bm = tw.window_metrics(b, starts[n], end, z_burst)
                 if bm is None:  # 基準在這個期間還沒上市（例：IBIT 2024-01，加密貨幣區沒有 3、5 年）

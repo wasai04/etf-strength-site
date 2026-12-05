@@ -197,12 +197,12 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
       <svg id="chart" class="chart" viewBox="0 0 900 420" role="img" aria-label="各 ETF 的年化報酬與最大回撤散布圖"></svg>
       <div class="legend" id="legend"></div>
       <p class="foot" id="scnote"></p>
-      <p class="foot">虛線交叉點＝基準，越往右上越好（報酬高、跌得淺）；<span class="term" tabindex="0" data-tip="年化 ÷ 最大回撤（Calmar 比率）和基準相同的線；線的上方＝每承受 1% 回撤換到的報酬比基準多。&#10;類別就是這條線和基準的年化切出來的，定義見「說明」。&#10;基準年化是負的時候，年化 ÷ 回撤沒有意義，改用基準回撤那條直線。" style="color:var(--calmar)">綠色斜虛線＝划算線</span>。<span id="negnote" hidden><br>這段期間基準年化是負的，划算線改成基準回撤那條直線：在它右邊就算划算。</span></p>
+      <p class="foot">虛線交叉點＝基準，越往右上越好（報酬高、跌得淺）；<span class="term" tabindex="0" data-tip="年化 ÷ 最大回撤（Calmar 比率）和基準相同的線；線的上方＝每承受 1% 回撤換到的報酬比基準多。&#10;類別就是這條線和基準的年化切出來的，定義見「說明」。&#10;基準年化是負的時候，年化 ÷ 回撤沒有意義，改用基準回撤那條直線。" style="color:var(--calmar)">綠色斜虛線＝划算線</span>。<span id="negnote" hidden><br>這段期間基準年化是負的，划算線改成基準回撤那條直線：在它右邊就算划算。債券區這時跌得淺的短天期債（超短期、短期公債、浮動利率）會集中在穩強，代表接近現金、波動極小，不是報酬高。</span></p>
     </section>
 
     <section class="panel stack" id="tblPanel">
       <div class="head"><h2>每檔明細</h2>
-        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。">未經空頭驗證</span></span>
+        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。">未經空頭驗證</span></span>
           <span class="colctl"><details class="cols"><summary class="btn btn-fill">顯示欄位 ▾</summary><div class="colbox" id="colbox"></div></details><button type="button" class="btn" id="colReset">回復預設欄位</button><button type="button" class="btn" data-csv="tbl">下載 CSV</button><button type="button" class="btn" id="mkClear" hidden>清除標註</button></span></div></div>
       <div class="topscroll" aria-hidden="true"><div></div></div>
       <div class="tblwrap" role="region" aria-label="總覽明細表" tabindex="0"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -314,7 +314,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
       <h2>使用前要知道的事</h2>
       <ul class="plainlist">
         <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021 年以後是美國大型科技與 AI 的大多頭；換成 2000～2002 網路泡沫、2022 年升息這種期間，結果可能完全相反。</li>
-        <li>ETF 分成五區，各跟自己的基準比：股票 SPY（標普 500）、債券 AGG（美國綜合債券）、原物料 GLD（黃金）、加密貨幣 IBIT（比特幣現貨）、槓桿 SPY。<br>不同區的類別不能直接比：債券區的「穩強」是贏 AGG，不是贏股市。</li>
+        <li>ETF 分成五區，各跟自己的基準比：股票 SPY（標普 500）、債券 AGG（美國綜合債券）、原物料 GLD（黃金）、加密貨幣 IBIT（比特幣現貨）、槓桿 SPY。<br>不同區的類別不能直接比：債券區的「穩強」是贏 AGG，不是贏股市；AGG 年化是負的期間，穩強多半是跌得淺的短天期債（接近現金），不是報酬高。</li>
         <li>「股息扣 30% 預扣稅」是台灣居民的稅率：打開後每次配息只把 70% 再投入，基準也一樣扣。<br>這裡每一筆配息都扣；實際上利息類配息、資本利得分配、資本返還對非美國居民原則上不預扣，所以債券、原物料策略型（例如 PDBC、COMT）、選擇權收益型扣稅後偏低，SPY 這類一年約差 0.4 個百分點。實際以券商的扣繳憑單（1042-S）為準。</li>
         <li>所有數字都假設買了就一直持有（一次投入或定期定額，中途不賣）。<br>進進出出的實際報酬可能差很多，例如標「靠爆發」的，錯過那幾段急漲就不會贏基準。</li>
         <li>期間愈短，分類愈只代表那一段行情。<br><span id="periodNotes"></span></li>
@@ -335,12 +335,12 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
           <dt>標記：靠爆發</dt>
           <dd>贏基準超過 <span class="tieval">1.5%</span>（接近基準的年化區間），但拿掉少數幾段急漲（爆發段）、基準也拿掉同樣那幾週之後就不贏。<br>這種 ETF 的領先集中在那幾週，中途進出錯過就拿不到。<br>漲跌比基準猛的（例如槓桿型）比較容易被標到。</dd>
           <dt>標記：未經空頭驗證</dt>
-          <dd>穩強、猛強要長期也站得住才可信。<br>上市以來（最早從 1999 年初，或該區基準的上市日算）至少經歷過一次基準大空頭（股票等區跌 ≥ 20%、債券區跌 ≥ 8%）再回到高點（<span id="crashYears"></span>），而且上市以來的年化沒有輸基準超過 1%，才算通過。<br>沒通過的在散布圖畫成空心點。</dd>
+          <dd>穩強、猛強要長期也站得住才可信。<br>上市以來（最早從 1999 年初，或該區基準的上市日算）至少經歷過一次基準大空頭（股票等區跌 ≥ 20%、債券區跌 ≥ 8%）再回到高點（<span id="crashYears"></span>），而且上市以來的年化沒有輸基準超過 <span class="vtval">1%</span>（股票等區 1%，債券區比照接近基準的區間縮小），才算通過。<br>沒通過的在散布圖畫成空心點。</dd>
           <dt>標記：高波動</dt>
           <dd>基準每次大跌時，這檔的跌幅減基準的跌幅（跌幅 vs 基準，負數＝跌得比較深），再把歷次取平均；平均跌得比基準深 <span class="hvval"></span>（目前門檻）以上就標。這裡的「大跌」用空頭頁的大跌門檻（目前 <span class="epthval"></span>），不是上面空頭驗證固定的門檻。<br>只經歷過 1～2 次大跌的（多半是新上市的），樣本少，參考就好。</dd>
         </dl>
       </div>
-      <p class="hint">規則裡的數字是目前的拉桿設定；空頭驗證的大空頭門檻固定（股票等區 20%、債券區 8%），年化容許固定 1%。<br><span id="verifyNote"></span></p>
+      <p class="hint">規則裡的數字是目前的拉桿設定；空頭驗證的大空頭門檻固定（股票等區 20%、債券區 8%），年化容許依分區固定（這一區 <span class="vtval">1%</span>）。<br><span id="verifyNote"></span></p>
     </section>
     <section class="panel stack">
       <h2>屬性、地區、名稱怎麼來的</h2>
@@ -403,7 +403,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
-const FLAG_TIP = { hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+const FLAG_TIP = { hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近基準" : c;
 const colorOf = c => `var(${CATS.find(x => x[0] === c)[1]})`;
 let REGIONS = [], TYPES = [];
@@ -446,7 +446,7 @@ const TIPS = {
   dn: "下跌捕獲：SPY 下跌的那些週，這檔平均跟著跌 SPY 跌幅的幾倍。\n愈小愈抗跌。",
   av: "平均跌幅 vs 基準：在基準的幾次大跌裡，這檔的跌幅減基準的跌幅（跌幅都是負數），取平均（只算有經歷到的那幾次）。\n正數＝跌得比基準淺，負數＝比較深。",
   t: "屬性：股票區依基金名稱與晨星分類標註，分大項與細項（例：科技 › 量子計算）；緩衝型、選擇權收益、股債配置依晨星分類。其他區的大項是分區名稱，細項是債券天期、種類等。",
-  cat: "類別：依「說明」頁五種類別的規則，用目前的拉桿數字判定。\n名稱旁的標記：靠爆發＝贏基準主要靠少數幾段急漲；\n未經空頭驗證＝上市以來沒經歷過大空頭，或上市以來年化輸基準超過 1%。",
+  cat: "類別：依「說明」頁五種類別的規則，用目前的拉桿數字判定。\n名稱旁的標記：靠爆發＝贏基準主要靠少數幾段急漲；\n未經空頭驗證＝上市以來沒經歷過大空頭，或上市以來年化輸基準超過容許值（股票等區 1%）。",
   r: "地區：股票區依基金名稱與晨星分類標註（美國、全球、國際已開發、國際含新興、新興市場、單一國家）；其他區沒有標，顯示「無」。",
   mk: "標註：勾選後在上面的散布圖標出代號，方便找點。"
 };
@@ -581,7 +581,8 @@ function renderCore(light) {   // light：拖時間軸途中只更新檔數和�
   $("o-hv").textContent = $("hv").value + "%";
   document.querySelectorAll(".hvval").forEach(el => el.textContent = $("hv").value + "%"); document.querySelectorAll(".epthval").forEach(el => el.textContent = $("epth").value + "%");
   document.querySelectorAll(".tieval").forEach(el => el.textContent = f1(P.tie) + "%");
-  document.querySelectorAll(".ndval").forEach(el => el.textContent = f1(P.nearDd) + "%");   // 回撤容許依分區（債券 1%、加密貨幣 4%），2026-12-05 稽核 7 M1
+  document.querySelectorAll(".ndval").forEach(el => el.textContent = f1(P.nearDd) + "%");
+  document.querySelectorAll(".vtval").forEach(el => el.textContent = f1(D.defaults.verify_tie ?? 0.01) + "%");   // 空頭驗證的年化容許依分區（債券 0.5%），2026-12-05 稽核 7 M3   // 回撤容許依分區（債券 1%、加密貨幣 4%），2026-12-05 稽核 7 M1
   $("o-epth").textContent = $("epth").value + "%";
   $("catdefs").innerHTML = CATS.map(([c, v]) => `<dt><span class="dot" style="--c:var(${v})"></span>${CAT_NAME(c)}</dt><dd>${PLAIN[c]}<small>${RULE(P)[c]}</small></dd>`).join("");
   syncPeriod();
