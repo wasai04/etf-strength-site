@@ -180,7 +180,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
             <label for="weeks" class="sub">週數</label><input type="range" id="weeks" min="1" max="4" step="1"><div class="rticks" id="tk-weeks" aria-hidden="true"></div>
             <label for="burst" class="sub">漲幅</label><input type="range" id="burst" min="1" max="30" step="0.5"><div class="rticks" id="tk-burst" aria-hidden="true"></div>
             <p class="hint">預設 <span class="def" data-k="weeks"></span>內上漲 <span class="def" data-k="burst"></span>。</p><p class="hint" id="calib"></p></div>
-          <div class="ctl"><label for="tie"><span class="term" tabindex="0" data-tip="年化報酬和基準直接相減。&#10;例：設 ±1.5%、基準年化 11% 時，年化 9.5%～12.5%、而且最大回撤和基準相差 3% 以內的（股票區；債券、加密貨幣不同，見拉桿下方），算接近基準。&#10;追蹤同一指數的 ETF（例如 VOO、IVV 對 SPY）會落在這裡；年化接近但回撤差很多的，照划算線分到其他四類。&#10;參考：5 年累積下來，±1% 約差 5%、±1.5% 約差 7%、±2% 約差 10%。">接近基準的年化區間</span><output id="o-tie"></output></label>
+          <div class="ctl"><label for="tie"><span class="term" tabindex="0" data-tip="年化報酬和基準直接相減。&#10;例：設 ±1.5%、基準年化 11% 時，年化 9.5%～12.5%、而且最大回撤和基準相差 3% 以內的（股票等區；債券、加密貨幣不同，見拉桿下方），算接近基準。&#10;追蹤同一指數的 ETF（例如 VOO、IVV 對 SPY）會落在這裡；年化接近但回撤差很多的，照划算線分到其他四類。&#10;參考：5 年累積下來，±1% 約差 5%、±1.5% 約差 7%、±2% 約差 10%。">接近基準的年化區間</span><output id="o-tie"></output></label>
             <input type="range" id="tie" min="0" max="5" step="0.25"><div class="rticks" id="tk-tie" aria-hidden="true"></div><p class="hint">報酬和基準差多少以內算接近（回撤也要相差 <span class="ndval">3%</span> 以內）。<br>預設 ±<span class="def" data-k="tie"></span>。</p></div>
         </div>
         <div class="row"><button type="button" class="btn" id="reset">回到預設門檻</button></div>
@@ -202,7 +202,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
     <section class="panel stack" id="tblPanel">
       <div class="head"><h2>每檔明細</h2>
-        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。">未經空頭驗證</span> <span class="flag ex term" tabindex="0" data-tip="這段期間年化超過 100%：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。">極端報酬</span></span>
+        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和基準比的欄位，「漲」的顏色＝比基準好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。">未經空頭驗證</span> <span class="flag ex term" tabindex="0" data-tip="這段期間年化 100% 以上：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。">極端報酬</span></span>
           <span class="colctl"><details class="cols"><summary class="btn btn-fill">顯示欄位 ▾</summary><div class="colbox" id="colbox"></div></details><button type="button" class="btn" id="colReset">回復預設欄位</button><button type="button" class="btn" data-csv="tbl">下載 CSV</button><button type="button" class="btn" id="mkClear" hidden>清除標註</button></span></div></div>
       <div class="topscroll" aria-hidden="true"><div></div></div>
       <div class="tblwrap" role="region" aria-label="總覽明細表" tabindex="0"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -335,9 +335,11 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
           <dt>標記：靠爆發</dt>
           <dd>贏基準超過 <span class="tieval">1.5%</span>（接近基準的年化區間），但拿掉少數幾段急漲（爆發段）、基準也拿掉同樣那幾週之後就不贏。<br>這種 ETF 的領先集中在那幾週，中途進出錯過就拿不到。<br>漲跌比基準猛的（例如槓桿型）比較容易被標到。</dd>
           <dt>標記：未經空頭驗證</dt>
-          <dd>穩強、猛強要長期也站得住才可信。<br>上市以來（最早從 1999 年初，或該區基準的上市日算）至少經歷過一次基準大空頭（股票等區跌 ≥ 20%、債券區跌 ≥ 8%）再回到高點（<span id="crashYears"></span>），而且上市以來的年化沒有輸基準超過 <span class="vtval">1%</span>（股票等區 1%，債券區比照接近基準的區間縮小），才算通過。<br>沒通過的在散布圖畫成空心點。</dd>
+          <dd>穩強、猛強要長期也站得住才可信。<br>上市以來（最早從 1999 年初，或該區基準的上市日算）至少經歷過一次基準大空頭（股票等區跌 ≥ 20%、債券區跌 ≥ 8%）再回到高點（<span id="crashYears"></span>），而且上市以來的年化沒有輸基準超過 <span class="vtval">1%</span>（目前這一區的值；各區不同），才算通過。<br>沒通過的在散布圖畫成空心點。</dd>
           <dt>標記：高波動</dt>
-          <dd>基準每次大跌時，這檔的跌幅減基準的跌幅（跌幅 vs 基準，負數＝跌得比較深），再把歷次取平均；平均跌得比基準深 <span class="hvval"></span>（目前門檻）以上就標。這裡的「大跌」用空頭頁的大跌門檻（目前 <span class="epthval"></span>），不是上面空頭驗證固定的門檻。<br>只經歷過 1～2 次大跌的（多半是新上市的），樣本少，參考就好。</dd>
+          <dd>基準每次大跌時，這檔的跌幅減基準的跌幅（跌幅 vs 基準，負數＝跌得比較深），再把歷次取平均；平均跌得比基準深 <span class="hvval"></span>（目前門檻）以上就標。這裡的「大跌」用空頭頁的大跌門檻（目前 <span class="epthval"></span>），不是上面空頭驗證固定的門檻。<br>只經歷過 1～2 次大跌的（多半是新上市的），樣本少，參考就好。<br>槓桿區看原型（標「原型高波動」）：股票、個股原型和 SPY 比；原型是債券的（TMF）改和 AGG 比、用債券區的門檻；原型是加密貨幣的（BITX、ETHU）直接標。</dd>
+          <dt>標記：極端報酬</dt>
+          <dd>回看期間的年化 100% 以上就標（實心紫底，最顯眼的標記）。<br>多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期要看「上市以來 vs 基準」和空頭驗證。</dd>
         </dl>
       </div>
       <p class="hint">規則裡的數字是目前的拉桿設定；空頭驗證的大空頭門檻固定（股票等區 20%、債券區 8%），年化容許依分區固定（這一區 <span class="vtval">1%</span>）。<br><span id="verifyNote"></span></p>
@@ -397,7 +399,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
   <div class="row" style="gap:8px"><button type="button" class="btn" id="tourEnd">結束</button><span style="margin-left:auto"></span><button type="button" class="btn" id="tourPrev">上一步</button><button type="button" class="btn btn-fill" id="tourNext">下一步</button></div></div>
 
 <script src="../assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
-<script src="../assets/chart.js?v=20261205b"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
+<script src="../assets/chart.js?v=20261206"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
 <script src="../assets/table.js?v=20261205b"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
 <script src="../assets/ui.js?v=20261205b"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
@@ -408,7 +410,7 @@ const ZONE_NOTE = {
   "原物料": "這區和黃金（GLD）比。買黃金多半為了避險，重點看跌得夠不夠淺（最大回撤、空頭頁），不是報酬；綜合商品的類別會隨金價強弱翻轉。",
   "加密貨幣": "以太幣基金的類別，比的其實是以太幣對比特幣，不是基金好壞。",
   "槓桿": "這區的穩強只表示報酬換回撤的效率比 SPY 高，回撤本身可能很深（看最大回撤欄）；年化特別高的多半是短期極端行情。" };
-const FLAG_TIP = { ex: "這段期間年化超過 100%：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。", hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+const FLAG_TIP = { ex: "這段期間年化 100% 以上：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。", hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近基準" : c;
 const colorOf = c => `var(${CATS.find(x => x[0] === c)[1]})`;
 let REGIONS = [], TYPES = [];
@@ -451,7 +453,7 @@ const TIPS = {
   dn: "下跌捕獲：SPY 下跌的那些週，這檔平均跟著跌 SPY 跌幅的幾倍。\n愈小愈抗跌。",
   av: "平均跌幅 vs 基準：在基準的幾次大跌裡，這檔的跌幅減基準的跌幅（跌幅都是負數），取平均（只算有經歷到的那幾次）。\n正數＝跌得比基準淺，負數＝比較深。",
   t: "屬性：股票區依基金名稱與晨星分類標註，分大項與細項（例：科技 › 量子計算）；緩衝型、選擇權收益、股債配置依晨星分類。其他區的大項是分區名稱，細項是債券天期、種類等。",
-  cat: "類別：依「說明」頁五種類別的規則，用目前的拉桿數字判定。\n名稱旁的標記：靠爆發＝贏基準主要靠少數幾段急漲；\n未經空頭驗證＝上市以來沒經歷過大空頭，或上市以來年化輸基準超過容許值（股票等區 1%）。",
+  cat: "類別：依「說明」頁五種類別的規則，用目前的拉桿數字判定。\n名稱旁的標記：靠爆發＝贏基準主要靠少數幾段急漲；\n未經空頭驗證＝上市以來沒經歷過大空頭，或上市以來年化輸基準超過容許值（股票等區 1%）；\n極端報酬＝這段期間年化 100% 以上。",
   r: "地區：股票區依基金名稱與晨星分類標註（美國、全球、國際已開發、國際含新興、新興市場、單一國家）；其他區沒有標，顯示「無」。",
   mk: "標註：勾選後在上面的散布圖標出代號，方便找點。"
 };
@@ -552,7 +554,7 @@ function computeEps() {
   return (epCache = { th, eps, B, per, perU });
 }
 // 槓桿區非股票的原型（2026-12-05 稽核 7 H2，JC 選乙）：原型是債券的改在債券區判斷（和 AGG 比，用債券區的大跌、高波動門檻）；
-// 原型是加密貨幣的直接標（本質上就比股票晃得多，和自己的基準比沒有意義）。股票、個股原型照舊和 SPY 比、用拉桿的門檻。
+// 原型是加密貨幣的直接標（本質上就比股票晃得多，和 SPY 的大跌比沒有意義）。股票、個股原型照舊和 SPY 比、用拉桿的門檻。
 const protoZone = u => { const e = RAW.etfs.find(e => e.c === u); return e ? e.z : null; };
 function protoHV(x) {
   const z = protoZone(x.u);
@@ -1055,7 +1057,7 @@ function applyState(q) {
   if (mk.includes("@q1") && scState) { scState.rows.filter(r => r.x.c !== BN && r.m.cagr > scState.B.cagr && r.m.mdd > scState.B.mdd).forEach(r => marks.add(r.x.c)); render(); }
 }
 bindInsBar();   // 情境列的 ×、還原設定、清除篩選（assets/ui.js）
-// 拉桿範圍、刻度和「預設 …」字樣跟著分區換（加密貨幣的「接近基準」上限放寬到 15%，預設 2%）
+// 拉桿範圍、刻度和「預設 …」字樣跟著分區換（加密貨幣的「接近基準」上限放寬到 15%；預設值見資料檔 zone_defaults）
 function zoneSliders() {
   const wide = ZONE === "加密貨幣", rt = (id, vals, fmt) => { const a = +$(id).min, b = +$(id).max; $("tk-" + id).innerHTML = vals.map(v => `<span style="left:${(v - a) / (b - a) * 100}%">${fmt(v)}</span>`).join(""); };
   $("tie").max = wide ? 15 : 5;

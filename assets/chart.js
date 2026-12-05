@@ -360,7 +360,7 @@ function drawEpChart(ep) {
     panels: [{ h: H - m.t - bottom, y: { lo, hi, ticks, base: 100 } }],
     shade: [{ p: 0, k0: ep.pk - i0, k1: ep.tr - i0, fill: "var(--dn)", opacity: CRASH_OP.chart }],
     series: series.map((s, k) => ({ key: k, cls: "epl", parts: [{ p: 0, v: s.v, col: epCol(s, k), w: s.x.c === BN ? 2.6 : 1.6 }] })) });
-  legend($("eplegend"), series.map((s, k) => ({ kind: "line", col: epCol(s, k), label: `${s.x.c} ${s.x.n}`, key: k })).concat([{ kind: "area", col: "var(--dn)", label: `色塊＝${BN_LABEL}的大跌，越深跌越多` }]));
+  legend($("eplegend"), series.map((s, k) => ({ kind: "line", col: epCol(s, k), label: `${s.x.c} ${s.x.n}`, key: k })).concat([{ kind: "area", col: "var(--dn)", label: `色塊＝${BN_LABEL}的大跌` }]));
   epState = { ...S, i0, i1, epSeries: series, ep };
 }
 // 空頭走勢圖的懸浮框：日期和各檔相對基準高點那天的漲跌，高的在上

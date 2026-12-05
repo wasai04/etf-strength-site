@@ -388,7 +388,7 @@ def main():
                         continue
                     lab = tw.label(m, bm, z_tie, z_near)
                     # 槓桿區的「靠爆發」看原型（2026-11-17，JC 同意）：槓桿本身幾乎都會被標，看原型才分得出是原型本來就靠急漲、
-                    # 還是被倍數放大；原型同樣和 SPY 比、同一組門檻。原型在這段期間沒資料就不標。頁面 levFlags() 同一規則。
+                    # 還是被倍數放大；原型同樣和 SPY 比、同一組門檻。原型在這段期間沒資料就不標。頁面 levBurst() 同一規則（高波動只有頁面算，非股票原型另判見 DESIGN-us）。
                     u = r.get("lev_under")
                     if zone == "槓桿" and isinstance(u, str) and u in px:
                         mu = tw.window_metrics(px[u], starts[n], end, z_burst, bench=b, mkt=px["SPY"])
