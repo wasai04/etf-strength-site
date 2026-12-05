@@ -5,7 +5,7 @@
   --bg: #eef1f2; --panel: #fbfcfc; --fg: #1b2531; --muted: #5c6976; --line: #cfd6dc; --accent: #24467f; --quad: rgba(36,70,127,.06);
   --c-steady: #2f7d7a; --c-strong: #b9740f; --c-burst: #a3477e; --c-tie: #76699a; --c-safe: #5a88bd; --c-weak: #9aa3ab;
   --l1: #24467f; --l2: #b9740f; --l3: #a3477e; --l4: #2f7d7a; --l5: #76699a; --l6: #c23b2e; --l7: #5a88bd; --l8: #7d6a4c;
-  --red: #c23b2e; --green: #1f8a55; --up: var(--red); --dn: var(--green); --calmar: #2e8b57; --burstflag: #9a6a00;
+  --red: #c23b2e; --green: #1f8a55; --up: var(--red); --dn: var(--green); --calmar: #2e8b57; --burstflag: #9a6a00; --exflag: #6d28d9; --on-ex: #ffffff;
   --warn-bg: #fbfcfc; --warn-fg: #1b2531; --shadow: rgba(27,37,49,.14); --band: rgba(185,116,15,.09);
   /* 字型統一：英文與數字用 IBM Plex Sans，中文落到 Noto Sans TC；數字欄另外開等寬數字（tabular-nums）對齊，不換字型 */
   --f-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -15,13 +15,13 @@
   --bg: #1b1c1e; --panel: #242528; --fg: #e6e7e9; --muted: #9da1a7; --line: #3a3c40; --accent: #8fb0e6; --quad: rgba(143,176,230,.07);
   --c-steady: #5fb3ae; --c-strong: #e0a345; --c-burst: #d483b3; --c-tie: #ab9fd0; --c-safe: #86b2e3; --c-weak: #7b7f85;
   --l1: #8fb0e6; --l2: #e0a345; --l3: #d483b3; --l4: #5fb3ae; --l5: #ab9fd0; --l6: #ee7b6e; --l7: #86b2e3; --l8: #c8ad82;
-  --red: #ee7b6e; --green: #5cc28c; --calmar: #5cc28c; --burstflag: #d9b05c;
+  --red: #ee7b6e; --green: #5cc28c; --calmar: #5cc28c; --burstflag: #d9b05c; --exflag: #b79cff; --on-ex: #1b1c1e;
   --warn-bg: #242528; --warn-fg: #e6e7e9; --shadow: rgba(0,0,0,.5); --band: rgba(224,163,69,.10); color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #1b1c1e; --panel: #242528; --fg: #e6e7e9; --muted: #9da1a7; --line: #3a3c40; --accent: #8fb0e6; --quad: rgba(143,176,230,.07);
   --c-steady: #5fb3ae; --c-strong: #e0a345; --c-burst: #d483b3; --c-tie: #ab9fd0; --c-safe: #86b2e3; --c-weak: #7b7f85;
   --l1: #8fb0e6; --l2: #e0a345; --l3: #d483b3; --l4: #5fb3ae; --l5: #ab9fd0; --l6: #ee7b6e; --l7: #86b2e3; --l8: #c8ad82;
-  --red: #ee7b6e; --green: #5cc28c; --calmar: #5cc28c; --burstflag: #d9b05c;
+  --red: #ee7b6e; --green: #5cc28c; --calmar: #5cc28c; --burstflag: #d9b05c; --exflag: #b79cff; --on-ex: #1b1c1e;
   --warn-bg: #242528; --warn-fg: #e6e7e9; --shadow: rgba(0,0,0,.5); --band: rgba(224,163,69,.10); color-scheme: dark }
 /* 漲跌顏色：預設台股（紅漲綠跌），美股模式對調 */
 :root[data-ud="us"] { --up: var(--green); --dn: var(--red); }
@@ -109,6 +109,7 @@ input[aria-invalid=true] { outline: 2px solid var(--red); outline-offset: 1px; }
 .okn { font-size: .76rem; color: var(--muted); }
 .flag.nv { border-color: var(--muted); color: var(--muted); }
 .flag.bu { border-color: var(--burstflag); color: var(--burstflag); }
+.flag.ex { background: var(--exflag); border-color: var(--exflag); color: var(--on-ex); font-weight: 700; }   /* 極端報酬（年化 ≥ 100%）：唯一的實心標記，要一眼看到（2026-12-05 JC）；紫色避開漲跌紅綠和類別色 */
 input[type=range] { width: 100%; accent-color: var(--accent); }
 input[type=date] { font: inherit; font-size: .9rem; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; flex-wrap: wrap; }

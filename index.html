@@ -23,7 +23,7 @@ html[data-theme="dark"] { background: #1b1c1e; color-scheme: dark; }</style>
 <link rel="preload" href="data.json" as="fetch" crossorigin>   <!-- 資料檔和頁面同時開始下載（2026-11-17）；下面 fetch 要用預設快取模式，才會接到這個預先下載 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261120e">   <!-- 兩頁共用樣式（2026-11-17）；改了 site.css 就把 ?v= 換成當天日期 -->
+<link rel="stylesheet" href="assets/site.css?v=20261205">   <!-- 兩頁共用樣式（2026-11-17）；改了 site.css 就把 ?v= 換成當天日期 -->
 
 <script>
 // 主題（跟系統／亮／暗）與全頁字級，存在這個瀏覽器；先套用再畫面，避免閃爍
@@ -133,7 +133,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
     <section class="panel stack" id="tblPanel">
       <div class="head"><h2>每檔明細</h2>
-        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和 0050 比的欄位，「漲」的顏色＝比 0050 好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。">未經空頭驗證</span></span>
+        <div class="row tblnote"><span class="foot">左側黑條＝類別和預設門檻不同；和 0050 比的欄位，「漲」的顏色＝比 0050 好。<br><span class="flag term" tabindex="0" data-tip="歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。">高波動</span> <span class="flag bu term" tabindex="0" data-tip="贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。">靠爆發</span> <span class="flag nv term" tabindex="0" data-tip="穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。">未經空頭驗證</span> <span class="flag ex term" tabindex="0" data-tip="這段期間年化超過 100%：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。">極端報酬</span></span>
           <span class="colctl"><details class="cols"><summary class="btn btn-fill">顯示欄位 ▾</summary><div class="colbox" id="colbox"></div></details><button type="button" class="btn" id="colReset">回復預設欄位</button><button type="button" class="btn" data-csv="tbl">下載 CSV</button><button type="button" class="btn" id="mkClear" hidden>清除標註</button></span></div></div>
       <div class="topscroll" aria-hidden="true"><div></div></div>
       <div class="tblwrap" role="region" aria-label="總覽明細表" tabindex="0"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -269,7 +269,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
 
 <script src="assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
 <script src="assets/chart.js?v=20261205b"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
-<script src="assets/table.js?v=20261205"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
+<script src="assets/table.js?v=20261205b"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
 <script src="assets/ui.js?v=20261205b"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
