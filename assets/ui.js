@@ -1,6 +1,6 @@
 // 兩頁共用的介面元件（2026-11-20 起，標準化 E 階段；DESIGN.md「元件」）。
 // 說明框（tip、showTip、hideTip、hideSoon、bindTips）、進站提醒（showIntro）、側欄收合（sideOff、bindSide）、新手導覽（bindTour，步驟 TOUR 在頁面）、
-// 時間軸拉桿（pPos、rangeScale、buildRange、syncRange、crashAlpha、crashMarks、syncPeriod、buildEpPeriod）、拉桿朗讀文字（RT、rangeText）、
+// 時間軸拉桿（pPos、rangeScale、buildRange、syncRange、CRASH_OP、crashMarks、syncPeriod、buildEpPeriod）、拉桿朗讀文字（RT、rangeText）、
 // 分享（shareLink、openShared、bindShare；getState／applyState 在頁面）、觀察卡情境列（insBar、markBar、hideBar、insPrev、bindInsBar）。
 // 這些直接用頁面的全域變數與函式（D、TOUR、PAGES、mq、st、epView、epState、currentWindow、getState、applyState、showPage、clearSideFilters、render…），兩頁名字一致才放這裡。
 // 只宣告函式與常數（tip 是取元素，所以要放在 #tip 之後載入）；監聽器由頁面呼叫 bind…() 才掛上。改了這個檔：把兩頁 <script src> 的 ?v= 換成當天日期。
@@ -139,14 +139,13 @@ function syncRange(sId, eId, fillId, s, e) {
   $(sId).style.zIndex = s > (D.dates.length - 1) / 2 ? 4 : "";   // 兩個把手疊在右半邊時，起日要在上面才拉得回來
   $(fillId).style.left = pPos(s) + "%"; $(fillId).style.width = (pPos(e) - pPos(s)) + "%";
 }
-// 跌幅越深顏色越深（美股換分區時頁面把 crashMax 清掉重算）
-// 2026-11-20 稽核 3 第 8 條：跌幅剛好等於門檻（th）最淺、這一區基準最深的那次最深（原本固定從 15% 起算、上限至少 30%，債券區兩次大跌一樣淡）
-let crashMax = null;
-const crashAlpha = (depth, lo, hi, th) => { if (crashMax == null) crashMax = Math.max(0.01, ...episodes(D, 0.05).map(e => Math.abs(e.depth))); return lo + (hi - lo) * Math.min(1, Math.max(0, (Math.abs(depth) - th) / (crashMax - th || 1))); };
+// 大跌色塊固定深淺（2026-12-05 JC 選定）：原本依跌幅 .4～1（2026-11-20 稽核 3 第 8 條），2008 以外都很淡；
+// 跌多深看選取那次大跌時的數字比較直覺，色差不需要，也省掉另算全部大跌的那一次。track＝時間軸、chart＝走勢圖底色
+const CRASH_OP = { track: .82, chart: .24 };
 // 軌道上的色塊：基準從高點跌到低點；sel 以外的變淡（sel 沒給就全部一樣深）
-function crashMarks(trackId, eps, sel, label, th) {   // th：這些大跌用的門檻（色塊深淺從它算起）
+function crashMarks(trackId, eps, sel, label) {
   $(trackId).querySelectorAll(".pcrash").forEach(el => el.remove());
-  $(trackId).insertAdjacentHTML("beforeend", eps.map((ep, i) => `<div class="pcrash${sel != null && i !== sel ? " dim" : ""}" style="opacity:${crashAlpha(ep.depth, .4, 1, th) * (sel != null && i !== sel ? .55 : 1)};left:${pPos(ep.pk)}%;width:${pPos(ep.tr) - pPos(ep.pk)}%"></div>`).join(""));
+  $(trackId).insertAdjacentHTML("beforeend", eps.map((ep, i) => `<div class="pcrash${sel != null && i !== sel ? " dim" : ""}" style="opacity:${CRASH_OP.track * (sel != null && i !== sel ? .55 : 1)};left:${pPos(ep.pk)}%;width:${pPos(ep.tr) - pPos(ep.pk)}%"></div>`).join(""));
 }
 
 function syncPeriod() { const { s, e } = currentWindow(); syncRange("pS", "pE", "pfill", s, e); }

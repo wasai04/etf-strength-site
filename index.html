@@ -268,9 +268,9 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
   <div class="row" style="gap:8px"><button type="button" class="btn" id="tourEnd">結束</button><span style="margin-left:auto"></span><button type="button" class="btn" id="tourPrev">上一步</button><button type="button" class="btn btn-fill" id="tourNext">下一步</button></div></div>
 
 <script src="assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
-<script src="assets/chart.js?v=20261120i"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
+<script src="assets/chart.js?v=20261205"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
 <script src="assets/table.js?v=20261120"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
-<script src="assets/ui.js?v=20261205"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
+<script src="assets/ui.js?v=20261205b"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
@@ -592,7 +592,7 @@ function renderEps() {
   const E = computeEps(), eps = E.eps;
   $("eps").innerHTML = eps.map((ep, i) => `<button type="button" data-i="${i}" aria-pressed="${i === epSel}">${ym(D.dates[ep.pk]) === ym(D.dates[ep.tr]) ? iso(D.dates[ep.pk]) + "→" + iso(D.dates[ep.tr]).slice(5) : ym(D.dates[ep.pk]) + "→" + ym(D.dates[ep.tr])}　${pct(ep.depth, 1)}</button>`).join("") || `<span class="hint" style="padding:6px 10px">這個門檻下沒有大跌</span>`;
   $("eps").querySelectorAll("button").forEach(b => b.onclick = () => { epSel = +b.dataset.i; epView = null; renderEps(); });
-  crashMarks("eptrack", eps, epSel, "0050 大跌", computeEps().th);
+  crashMarks("eptrack", eps, epSel, "0050 大跌");
   if (epSel == null) { $("epchart").innerHTML = ""; $("eptbl").querySelector("tbody").innerHTML = ""; $("epnote").textContent = ""; return; }
   const ep = eps[epSel], Bst = E.B[epSel];
   const exp = D.etfs.filter(x => E.per[x.c].s[epSel]).length;
@@ -671,7 +671,7 @@ function buildPeriod() {
   move.draw = () => render(true); move.end = () => render();
   ["pS", "pE"].forEach(id => $(id).addEventListener("change", () => render()));
   buildRange("pS", "pE", "pticks", 30, move, "pfill");
-  crashMarks("ptrack", crashEps(), null, "0050 大空頭", CRASH());
+  crashMarks("ptrack", crashEps(), null, "0050 大空頭");
   document.querySelectorAll("[data-pstep]").forEach(b => b.onclick = () => move.step(+b.dataset.pstep));
 }
 

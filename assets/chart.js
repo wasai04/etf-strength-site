@@ -3,7 +3,7 @@
 // 走勢圖的 lineChart、timeGrid、lineCursor、xZoom（標準化 B 階段）。
 // 兩頁同結構的：總覽散布圖 drawChart／markLabels／toggleMark、空頭走勢圖 drawEpChart／epTip／bindEpCursor／epFocus／epLeave／bindEpZoom。
 //   這些直接用頁面的全域變數與函式（D、BN、BN_LABEL、marks、picks、scState、scView、epState、epView、computeEps、tip、tipFor、hideTip、LINE_COLORS、CAT_NAME、colorOf、
-//   drawTable、syncRange、crashAlpha、$ 等）和元素（#chart、#epchart…），兩頁名字一致才放這裡；頁面改這些名字前先搜這個檔。
+//   drawTable、syncRange、CRASH_OP、$ 等）和元素（#chart、#epchart…），兩頁名字一致才放這裡；頁面改這些名字前先搜這個檔。
 // 只宣告函式、不在載入時執行，所以可以在頁面主程式之前載入。改了這個檔：把兩頁 <script src> 的 ?v= 換成當天日期。
 
 // ── 縮放與拖曳（DESIGN「圖表規格」）：Ctrl（Mac 用 ⌘）＋滾輪以游標為中心縮放、按住拖曳移動；按鈕給觸控用
@@ -358,7 +358,7 @@ function drawEpChart(ep) {
   const step = (hi - lo) > 120 ? 40 : (hi - lo) > 60 ? 20 : 10, ticks = []; for (let v = lo; v <= hi; v += step) ticks.push(v);
   const S = lineChart(svg, { W, m, bottom, clip: "epClip", n: i1 - i0 + 1, day: k => D.dates[i0 + k],
     panels: [{ h: H - m.t - bottom, y: { lo, hi, ticks, base: 100 } }],
-    shade: [{ p: 0, k0: ep.pk - i0, k1: ep.tr - i0, fill: "var(--dn)", opacity: crashAlpha(ep.depth, .1, .3, computeEps().th) }],
+    shade: [{ p: 0, k0: ep.pk - i0, k1: ep.tr - i0, fill: "var(--dn)", opacity: CRASH_OP.chart }],
     series: series.map((s, k) => ({ key: k, cls: "epl", parts: [{ p: 0, v: s.v, col: epCol(s, k), w: s.x.c === BN ? 2.6 : 1.6 }] })) });
   legend($("eplegend"), series.map((s, k) => ({ kind: "line", col: epCol(s, k), label: `${s.x.c} ${s.x.n}`, key: k })).concat([{ kind: "area", col: "var(--dn)", label: `色塊＝${BN_LABEL}的大跌，越深跌越多` }]));
   epState = { ...S, i0, i1, epSeries: series, ep };
