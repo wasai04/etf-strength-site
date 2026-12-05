@@ -268,13 +268,13 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
   <div class="row" style="gap:8px"><button type="button" class="btn" id="tourEnd">結束</button><span style="margin-left:auto"></span><button type="button" class="btn" id="tourPrev">上一步</button><button type="button" class="btn btn-fill" id="tourNext">下一步</button></div></div>
 
 <script src="assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
-<script src="assets/chart.js?v=20261205"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
-<script src="assets/table.js?v=20261120"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
+<script src="assets/chart.js?v=20261205b"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
+<script src="assets/table.js?v=20261205"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
 <script src="assets/ui.js?v=20261205b"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
-const FLAG_TIP = { hv: "歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+const FLAG_TIP = { ex: "這段期間年化超過 100%：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。", hv: "歷次大跌平均跌得比 0050 深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏 0050 主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸 0050 超過 1%。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近 0050" : c;
 const BN = "0050";   // 基準的代號（美股頁隨分區換）；共用的圖表程式 assets/chart.js 用這個名字
 const BN_LABEL = "0050 ";   // 說明文字裡怎麼稱呼基準（台股寫 0050、美股寫「基準」）；chart.js 的圖例用

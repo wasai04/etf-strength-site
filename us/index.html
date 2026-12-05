@@ -314,7 +314,7 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
       <h2>使用前要知道的事</h2>
       <ul class="plainlist">
         <li>這是歷史資料，不代表往後會一樣。<br>結果很看期間：2021 年以後是美國大型科技與 AI 的大多頭；換成 2000～2002 網路泡沫、2022 年升息這種期間，結果可能完全相反。</li>
-        <li>ETF 分成五區，各跟自己的基準比：股票 SPY（標普 500）、債券 AGG（美國綜合債券）、原物料 GLD（黃金）、加密貨幣 IBIT（比特幣現貨）、槓桿 SPY。<br>不同區的類別不能直接比：債券區的「穩強」是贏 AGG，不是贏股市；AGG 年化是負的期間，穩強多半是跌得淺的短天期債（接近現金），不是報酬高。</li>
+        <li>ETF 分成五區，各跟自己的基準比：股票 SPY（標普 500）、債券 AGG（美國綜合債券）、原物料 GLD（黃金）、加密貨幣 IBIT（比特幣現貨）、槓桿 SPY。<br>不同區的類別不能直接比：債券區的「穩強」是贏 AGG，不是贏股市；槓桿區的穩強只表示報酬換回撤的效率比 SPY 高，回撤可能很深；原物料區是和黃金比，買黃金多半為了避險，重點看跌得夠不夠淺；加密貨幣區的以太幣基金，比的是以太幣對比特幣；AGG 年化是負的期間，穩強多半是跌得淺的短天期債（接近現金），不是報酬高。</li>
         <li>「股息扣 30% 預扣稅」是台灣居民的稅率：打開後每次配息只把 70% 再投入，基準也一樣扣。<br>這裡每一筆配息都扣；實際上利息類配息、資本利得分配、資本返還對非美國居民原則上不預扣，所以債券、原物料策略型（例如 PDBC、COMT）、選擇權收益型扣稅後偏低，SPY 這類一年約差 0.4 個百分點。實際以券商的扣繳憑單（1042-S）為準。</li>
         <li>所有數字都假設買了就一直持有（一次投入或定期定額，中途不賣）。<br>進進出出的實際報酬可能差很多，例如標「靠爆發」的，錯過那幾段急漲就不會贏基準。</li>
         <li>期間愈短，分類愈只代表那一段行情。<br><span id="periodNotes"></span></li>
@@ -397,13 +397,18 @@ try { const z = +localStorage.getItem("etf-fz"); if (z >= 0.5 && z <= 1.5) docum
   <div class="row" style="gap:8px"><button type="button" class="btn" id="tourEnd">結束</button><span style="margin-left:auto"></span><button type="button" class="btn" id="tourPrev">上一步</button><button type="button" class="btn btn-fill" id="tourNext">下一步</button></div></div>
 
 <script src="../assets/core.js?v=20261120"></script>   <!-- 兩頁共用的計算核心（2026-11-17）；改了 core.js 就把 ?v= 換成當天日期 -->
-<script src="../assets/chart.js?v=20261205"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
-<script src="../assets/table.js?v=20261120"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
+<script src="../assets/chart.js?v=20261205b"></script>   <!-- 兩頁共用的圖表程式（2026-11-17）；改了 chart.js 就把 ?v= 換成當天日期 -->
+<script src="../assets/table.js?v=20261205"></script>   <!-- 兩頁共用的表格程式（2026-11-17）；改了 table.js 就把 ?v= 換成當天日期 -->
 <script src="../assets/ui.js?v=20261205b"></script>   <!-- 兩頁共用的介面元件：說明框、導覽、分享、側欄、時間軸、情境列（2026-11-20）；改了 ui.js 就把 ?v= 換成當天日期 -->
 
 <script>
 const CATS = [["穩強","--c-steady"],["猛強","--c-strong"],["約等於0050","--c-tie"],["穩但不強","--c-safe"],["弱","--c-weak"]];
-const FLAG_TIP = { hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
+// 各分區看類別時要先知道的事（2026-12-05 稽核 7 L2、L5、L6，JC 同意），接在「列入 N 檔」後面
+const ZONE_NOTE = {
+  "原物料": "這區和黃金（GLD）比。買黃金多半為了避險，重點看跌得夠不夠淺（最大回撤、空頭頁），不是報酬；綜合商品的類別會隨金價強弱翻轉。",
+  "加密貨幣": "以太幣基金的類別，比的其實是以太幣對比特幣，不是基金好壞。",
+  "槓桿": "這區的穩強只表示報酬換回撤的效率比 SPY 高，回撤本身可能很深（看最大回撤欄）；年化特別高的多半是短期極端行情。" };
+const FLAG_TIP = { ex: "這段期間年化超過 100%：多半是一段極端行情撐起來的，不是常態；換個期間或行情反轉，結果可能完全相反。類別只代表這段期間，長期看「上市以來」和空頭驗證。", hv: "歷次大跌平均跌得比基準深，超過高波動門檻（門檻在「篩選」區）。", bu: "贏基準主要靠少數幾段急漲；中途進出、剛好錯過那幾段就不一定贏。", nv: "穩強、猛強裡，上市以來沒經歷過大空頭，或上市以來的年化輸基準超過容許值（股票等區 1%，各區的值見說明頁）。", fo: "被目前的篩選擋掉，因為搜尋選了它才暫時列出；再打字或按 × 就收回。" };   // 標記的說明（表格和表上方共用）
 const CAT_NAME = c => c === "約等於0050" ? "接近基準" : c;
 const colorOf = c => `var(${CATS.find(x => x[0] === c)[1]})`;
 let REGIONS = [], TYPES = [];
@@ -542,16 +547,33 @@ function computeEps() {
     return { s: had, n: ok.length, av: ok.length ? ok.reduce((a, v) => a + v.more, 0) / ok.length : null,
       wins: ok.filter(v => v.win).length, slow: ok.length ? Math.max(...ok.map(v => v.rec == null ? Infinity : v.rec)) : null, anyOpen: ok.some(v => v.rec == null) };
   };
-  for (const x of D.etfs) { per[x.c] = stat(x.p); if (x.up) perU[x.c] = stat(x.up); }   // perU：槓桿區的原型，只給「高波動」標記用
+  for (const x of D.etfs) { per[x.c] = stat(x.p); if (x.up) perU[x.c] = protoHV(x) || stat(x.up); }   // perU：槓桿區的原型，只給「高波動」標記用
   if (epSel == null || epSel >= eps.length) { let k = 0; eps.forEach((ep, i) => { if (ep.depth < eps[k].depth) k = i; }); epSel = eps.length ? k : null; }
   return (epCache = { th, eps, B, per, perU });
 }
-const isHV = c => { const C = computeEps(), E = C.perU[c] || C.per[c]; return E && E.av != null && E.av >= +$("hv").value / 100; };   // 槓桿區看原型（perU）
+// 槓桿區非股票的原型（2026-12-05 稽核 7 H2，JC 選乙）：原型是債券的改在債券區判斷（和 AGG 比，用債券區的大跌、高波動門檻）；
+// 原型是加密貨幣的直接標（本質上就比股票晃得多，和自己的基準比沒有意義）。股票、個股原型照舊和 SPY 比、用拉桿的門檻。
+const protoZone = u => { const e = RAW.etfs.find(e => e.c === u); return e ? e.z : null; };
+function protoHV(x) {
+  const z = protoZone(x.u);
+  if (z === "加密貨幣") return { n: 0, av: null, force: true, why: "crypto" };
+  if (z !== "債券") return null;
+  const rate = TAX ? (RAW.defaults.tax ?? 0.3) : 0, zd = (RAW.zone_defaults || {})[z] || {}, bn = RAW.zone_bench[z];
+  const full = t => BYC[t] ? taxed(BYC[t], rate) : null, bp = full(bn), up = full(x.u);
+  if (!bp || !up) return null;
+  const f = bp.findIndex(v => v != null), Dz = { ...RAW, dates: RAW.dates.slice(f), bench_p: bp.slice(f) }, p = up.slice(f);
+  const eps = episodes(Dz, zd.epth ?? RAW.defaults.crash_bond ?? 0.08), more = eps.map(ep => { const v = epStats(p, ep, Dz); return v ? epStats(Dz.bench_p, ep, Dz).dd - v.dd : null; }).filter(v => v != null);
+  return { n: more.length, av: more.length ? more.reduce((a, v) => a + v, 0) / more.length : null, hvTh: zd.hv ?? 0.02, why: "bond", bn };
+}
+const isHV = c => { const C = computeEps(), E = C.perU[c] || C.per[c]; if (E && E.force) return true; return E && E.av != null && E.av >= (E.hvTh ?? +$("hv").value / 100); };   // 槓桿區看原型（perU）
 // 槓桿區的高波動、靠爆發看原型（2026-11-17，JC 同意；DESIGN-us「槓桿區的標記看原型」）：槓桿本身幾乎都會被標（20 檔 19 檔高波動），
 // 看原型才分得出是原型本來就晃、靠急漲，還是被倍數放大。類別維持槓桿自己算。標記字樣改「原型高波動」「原型靠爆發」。
 function levBurst(x, B, P, bs) { if (!x.up) return {}; const mu = metrics(x.up, D, bs.s, bs.e, {}); return { burst: mu ? classify(mu, B, P).burst : false }; }
 const flagName = (k, x) => (x.up ? "原型" : "") + (k === "hv" ? "高波動" : "靠爆發");
-const flagTip = (k, x) => FLAG_TIP[k] + (x.up ? `&#10;槓桿區這個標記看原型 ${x.u}（同樣和 SPY 比）：槓桿本身幾乎都會被標，看原型才分得出是原型本來就${k === "hv" ? "跌得深" : "靠急漲"}，還是被倍數放大。` : "");
+const flagTip = (k, x) => { if (!x.up) return FLAG_TIP[k]; const E = k === "hv" ? (computeEps().perU[x.c] || {}) : {};
+  if (E.why === "crypto") return `原型 ${x.u} 是加密貨幣，本質上就比股票晃得多，直接標原型高波動（和 SPY 的大跌比沒有意義）。`;
+  if (E.why === "bond") return `原型 ${x.u} 是債券，改和 ${E.bn} 比：債券區的大跌（跌 ≥ ${f1((RAW.zone_defaults?.["債券"]?.epth) ?? 0.08)}%）時，${x.u} 平均比 ${E.bn} 多跌 ${f1(E.av)}%，超過債券區的高波動門檻 ${f1(E.hvTh)}%。`;
+  return FLAG_TIP[k] + `&#10;槓桿區這個標記看原型 ${x.u}（同樣和 SPY 比）：槓桿本身幾乎都會被標，看原型才分得出是原型本來就${k === "hv" ? "跌得深" : "靠急漲"}，還是被倍數放大。`; };
 // 清除側欄的篩選（地區全選、屬性不限、波動倍數不限、不排除高波動）：搜尋的「清除篩選」和表格空狀態共用
 // 側欄篩選的摘要（稽核 2 M1）：#pstat 寫出哪些篩選在作用，側欄收起或在手機抽屜時也看得到
 function filterSummary() {
@@ -596,7 +618,7 @@ function renderCore(light) {   // light：拖時間軸途中只更新檔數和�
   $("regime").innerHTML = `這段期間基準最多只跌 ${pct(-B.mdd)}，沒有經過大空頭（跌 ≥ ${f1(CRASH())}%），分類只代表這段行情。<br>長期有沒有贏，看「上市以來 vs 基準」欄和散布圖的空心點。`;
   const rows = all.filter(r => passFilters(r.x, r.m));
   ovMap = new Map(all.map(r => [r.x.c, r]));
-  $("cover").innerHTML = `列入 ${all.length} 檔（名單共 ${D.etfs.length} 檔；上市晚於起點的不列入）。`;
+  $("cover").innerHTML = `列入 ${all.length} 檔（名單共 ${D.etfs.length} 檔；上市晚於起點的不列入）。` + (ZONE_NOTE[ZONE] ? `<br>${ZONE_NOTE[ZONE]}` : "");
   // 符合篩選、但上市不滿這段期間而沒列入的：依上市滿 1 年／半年／3 個月各給一個按鈕，把起點改到那群都有資料的那天（期間愈短、列入愈多）
   const inList = new Set(all.map(r => r.x.c)), firstI = x => x.p.findIndex(v => v != null);
   const miss = D.etfs.filter(x => !inList.has(x.c) && firstI(x) >= 0 && passFilters(x, null));

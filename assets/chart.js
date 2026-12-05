@@ -3,7 +3,7 @@
 // 走勢圖的 lineChart、timeGrid、lineCursor、xZoom（標準化 B 階段）。
 // 兩頁同結構的：總覽散布圖 drawChart／markLabels／toggleMark、空頭走勢圖 drawEpChart／epTip／bindEpCursor／epFocus／epLeave／bindEpZoom。
 //   這些直接用頁面的全域變數與函式（D、BN、BN_LABEL、marks、picks、scState、scView、epState、epView、computeEps、tip、tipFor、hideTip、LINE_COLORS、CAT_NAME、colorOf、
-//   drawTable、syncRange、CRASH_OP、$ 等）和元素（#chart、#epchart…），兩頁名字一致才放這裡；頁面改這些名字前先搜這個檔。
+//   drawTable、syncRange、CRASH_OP、isExtreme（table.js）、$ 等）和元素（#chart、#epchart…），兩頁名字一致才放這裡；頁面改這些名字前先搜這個檔。
 // 只宣告函式、不在載入時執行，所以可以在頁面主程式之前載入。改了這個檔：把兩頁 <script src> 的 ?v= 換成當天日期。
 
 // ── 縮放與拖曳（DESIGN「圖表規格」）：Ctrl（Mac 用 ⌘）＋滾輪以游標為中心縮放、按住拖曳移動；按鈕給觸控用
@@ -170,7 +170,7 @@ function drawChart(rows, B) {
     // 基準最後畫（不被蓋住），畫成全圖唯一的靶心，不用類別色；未經空頭驗證的穩強、猛強畫空心
     points: rows.filter(r => r.x.c !== BN).concat(rows.filter(r => r.x.c === BN)).map(r => {
       const isB = r.x.c === BN, ch = r.cat !== r.def, hollow = !isB && (r.cat === "穩強" || r.cat === "猛強") && !r.ok;
-      const tags = [r.burst ? flagName("bu", r.x) : "", hollow ? "未經空頭驗證" : ""].filter(Boolean).join("・");
+      const tags = [r.burst ? flagName("bu", r.x) : "", hollow ? "未經空頭驗證" : "", isExtreme(r.m) ? "極端報酬" : ""].filter(Boolean).join("・");
       const tip = `${r.x.c} ${r.x.n}｜${isB ? "基準" : CAT_NAME(r.cat)}${ch ? `（預設：${CAT_NAME(r.def)}）` : ""}${tags ? `｜${tags}` : ""}&#10;年化 ${pct(r.m.cagr)}&#10;最大回撤 ${pct(r.m.mdd)}${isB ? "" : `&#10;上市以來 vs ${BN} ${r.life == null ? "—" : sgn(r.life)}`}`;
       return { x: r.m.mdd, y: r.m.cagr, c: r.x.c, tip, ring: ch && !isB, target: isB,
         ...(hollow ? { r: 4.5, fill: "var(--panel)", stroke: colorOf(r.cat), sw: 2 } : { r: 5, fill: colorOf(r.cat), fo: ".85" }) };

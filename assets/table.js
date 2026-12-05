@@ -112,6 +112,8 @@ function cellVal(r, k) {
   if (TEXT_COLS.has(k)) return r.x[k];
   return r.m[k];
 }
+// 年化超過 100% 的標「極端報酬」（2026-12-05 稽核 7 L2，JC：MUU 1 年 316% 太破格，只靠「未經空頭驗證」看不出是短期表現）
+const EXTREME_CAGR = 1, isExtreme = m => m && m.cagr != null && m.cagr >= EXTREME_CAGR;
 function drawTable(rows) {
   const cols = COLS.filter(c => visible.has(c[0]));
   const n0 = rows.length; rows = rows.filter(r => passHead("ov", r.x, r.cat));
@@ -123,7 +125,7 @@ function drawTable(rows) {
       case "c": return `<td class="txt left">${x.c}${nbMark(x)}</td>`;
       case "r": return `<td class="txt left">${x.r}</td>`;
       case "mk": return `<td class="left"><input type="checkbox" data-mk="${x.c}" aria-label="在散布圖標出 ${x.c}" ${marks.has(x.c) ? "checked" : ""}></td>`;
-      case "n": return `<td class="txt left">${enName(x)}${FORCE.has(x.c) && !passFilters(x, r.m, true) ? ` <span class="flag nv term" tabindex="0" data-tip="${FLAG_TIP.fo}">篩選外</span>` : ""}${isHV(x.c) ? ` <span class="flag term" tabindex="0" data-tip="${flagTip("hv", x)}">${flagName("hv", x)}</span>` : ""}${r.burst ? ` <span class="flag bu term" tabindex="0" data-tip="${flagTip("bu", x)}">${flagName("bu", x)}</span>` : ""}${(r.cat === "穩強" || r.cat === "猛強") && !r.ok ? ` <span class="flag nv term" tabindex="0" data-tip="${FLAG_TIP.nv}">未經空頭驗證</span>` : ""}</td>`;
+      case "n": return `<td class="txt left">${enName(x)}${FORCE.has(x.c) && !passFilters(x, r.m, true) ? ` <span class="flag nv term" tabindex="0" data-tip="${FLAG_TIP.fo}">篩選外</span>` : ""}${isHV(x.c) ? ` <span class="flag term" tabindex="0" data-tip="${flagTip("hv", x)}">${flagName("hv", x)}</span>` : ""}${r.burst ? ` <span class="flag bu term" tabindex="0" data-tip="${flagTip("bu", x)}">${flagName("bu", x)}</span>` : ""}${(r.cat === "穩強" || r.cat === "猛強") && !r.ok ? ` <span class="flag nv term" tabindex="0" data-tip="${FLAG_TIP.nv}">未經空頭驗證</span>` : ""}${isExtreme(r.m) ? ` <span class="flag nv term" tabindex="0" data-tip="${FLAG_TIP.ex}">極端報酬</span>` : ""}</td>`;
       case "life": return `<td class="${ud(r.life)}">${r.life == null ? "—" : sgn(r.life)}</td>`;
       case "cat": return `<td class="txt left"><span class="pill" style="--c:${colorOf(r.cat)}">${CAT_NAME(r.cat)}</span>${r.cat !== r.def ? `<span class="was">預設：${CAT_NAME(r.def)}</span>` : ""}</td>`;
       case "rec": return `<td>${m.rec == null ? "未回復" : Math.round(m.rec) + " 個月"}</td>`;
