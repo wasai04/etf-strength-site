@@ -176,6 +176,9 @@ def yahoo_full(t):
     return df[~df.index.duplicated(keep="last")].dropna()
 
 
+SPLIT_FIXES = {}   # fetch() 依 Yahoo 分割事件校正的紀錄，寫進 meta.json
+
+
 def fetch(t, cache_dir, refresh):
     """Yahoo 日資料（close、adj），存成 cache/{t}.csv；有快取且沒有 --refresh 時直接讀。回傳 (DataFrame, 是否新抓)。
     20 年的資料起點落在 20 年邊界上（上市更早、被截掉）而且早於 EXPORT_START 需要的時，用 yahoo_full() 補抓接縫以前的歷史，
@@ -187,7 +190,16 @@ def fetch(t, cache_dir, refresh):
     if os.path.exists(p) and not refresh:
         df, new = pd.read_csv(p, index_col=0, parse_dates=True), False
     else:
-        df, new = tw.yahoo_deadline(t)[["close", "adj"]].dropna(), True
+        got = tw.yahoo_deadline(t)
+        df, new = got[["close", "adj"]].dropna(), True
+        # Yahoo 給了分割事件、價格卻沒調整的，當天就校正（adj、close 同乘，股息貢獻 div_part 才不會變；2026-12-16 稽核 9 M3）
+        if got.attrs.get("splits"):
+            df = df.copy()
+            df["adj"], fx = tw.apply_split_events(df["adj"], got.attrs["splits"])
+            for x in fx:
+                df.loc[df.index < pd.Timestamp(x["date"]), "close"] *= x["mult"]
+            if fx:
+                SPLIT_FIXES[t] = fx
     if (t not in no_older and df.index[0] > pd.Timestamp(EXPORT_START)
             and abs((df.index[0] - (df.index[-1] - pd.DateOffset(years=20))).days) < 15):
         full = yahoo_full(t)
@@ -334,6 +346,11 @@ def main():
             if st and raw[t].index[0] < pd.Timestamp(st) - pd.Timedelta(days=7):
                 raw[t] = raw[t][raw[t].index >= pd.Timestamp(st)]
                 trimmed[t] = st
+            # 一筆都沒有的不留：後面在 try 外取 index[0] 會讓整支腳本當掉（2026-12-16 稽核 9 H1）
+            if raw[t].empty:
+                del raw[t]
+                fails[t] = "Yahoo 沒有收盤資料（0 筆）"
+                continue
             if new:
                 fetched += 1
                 time.sleep(a.sleep)
@@ -435,7 +452,7 @@ def main():
             "excluded_counts": lst[lst["excluded"] != ""]["excluded"].value_counts().to_dict(),
             "zone_counts": keep["zone"].value_counts().to_dict(),
             "n_rows": {f"tax{k[0]}_{k[1]}y": int(v) for k, v in out.groupby(["tax", "window"]).size().items()} if len(out) else {},
-            "fetch_fail": fails, "trimmed_before_inception": trimmed, "spikes_dropped": spikes, "suspect_jumps": jumps, "generated": dt.datetime.now().isoformat(timespec="seconds")}
+            "fetch_fail": fails, "trimmed_before_inception": trimmed, "spikes_dropped": spikes, "suspect_jumps": jumps, "split_fixes": SPLIT_FIXES, "generated": dt.datetime.now().isoformat(timespec="seconds")}
     with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1, default=str)
     print(json.dumps({k: meta[k] for k in ("end", "starts", "n_kept", "zone_counts", "excluded_counts", "n_rows")},
@@ -469,7 +486,8 @@ def export(a, keep, raw, end):
                 agg[int(i - i0)] = agg.get(int(i - i0), 0.0) + float(v)
         dv = [[i, round(v, 6)] for i, v in sorted(agg.items())]
         dp, pk = tw.delta_pack(vals[i0:])   # 價格存整數差值（enc="d1"），見 tw_etf_strength.delta_pack
-        return {"first": df.index[0].date().isoformat(), "i0": i0, "pk": pk, "p": dp, "dv": dv}
+        return {"first": df.index[0].date().isoformat(), "last": df.index[-1].date().isoformat(),  # last：實際最後一筆，check_data 用
+                "i0": i0, "pk": pk, "p": dp, "dv": dv}
 
     etfs, skipped = [], []
     for _, r in keep.iterrows():

@@ -58,6 +58,11 @@ def yahoo(ticker, rng="20y"):
     adj = j["indicators"].get("adjclose", [{}])[0].get("adjclose", q["close"])
     df = pd.DataFrame({"close": q["close"], "adj": adj, "volume": q["volume"]}, index=ts)
     df = df[~df.index.duplicated(keep="last")]
+    # 分割事件（網址有帶 events=split，2026-12-16 起才讀）：[(日期, 價格比＝分母÷分子)]。Yahoo 有時給了事件卻沒調整價格
+    # （例：0053 2026-12-08 一拆八），fix_splits() 用它當天就校正，不必等前後各 5 個交易日
+    df.attrs["splits"] = [
+        (pd.Timestamp(int(k), unit="s", tz="UTC").tz_convert(tz).tz_localize(None).normalize(), v["denominator"] / v["numerator"])
+        for k, v in (j.get("events") or {}).get("splits", {}).items() if v.get("numerator") and v.get("denominator")]
     # 收盤後執行時，當天那根 K 棒的收盤常是空的；meta 的 regularMarketPrice 是同一天收盤後的價格，用它補上
     meta = j.get("meta", {})
     # 收盤時刻用交易所時區（美股 16:00、台股 13:30），取自 currentTradingPeriod；沒有時當成美股
@@ -77,8 +82,10 @@ def yahoo(ticker, rng="20y"):
     if gaps:
         try:
             h = json.loads(http(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=1mo&interval=1h", WEB_UA))["chart"]["result"][0]
+            # 用交易所時區分日期（2026-12-16 前寫死美東：台股 09:00～11:59 的 K 棒會算到前一天，補進的是隔天盤中價）。
+            # 台股小時線最後一根常是 13:00，和 13:30 收盤可能差一點（0050 2026-12-15：84.85 對官方 85.00）
             hs = pd.Series(h["indicators"]["quote"][0]["close"],
-                           index=pd.to_datetime(h["timestamp"], unit="s", utc=True).tz_convert("America/New_York")).dropna()
+                           index=pd.to_datetime(h["timestamp"], unit="s", utc=True).tz_convert(tz)).dropna()
             last = hs.groupby(hs.index.date).last()
             filled = [d for d in gaps if d.date() in last.index]
             for d in filled:
@@ -90,9 +97,12 @@ def yahoo(ticker, rng="20y"):
     df.attrs["dropped_null_close"] = [d.date().isoformat() for d in df.index[df["close"].isna()]][-10:]
     df = df.dropna(subset=["close"])
     # 停市日 Yahoo 會沿用前一天收盤、成交量 0（例：台股 2026-10-23）；平常有成交量的標的，近 10 根裡這種 K 棒丟掉並列出
-    vol = df["volume"].fillna(0)
-    if len(df) > 15 and (vol.iloc[-70:-10] > 0).mean() > 0.9:
-        stale = [d for d in df.index[-10:] if vol[d] == 0]
+    # 成交量是空值（null）的不算 0：收盤空的 K 棒成交量通常也空，用 meta／小時線補好收盤後不能再被當成停市丟掉
+    # （2026-12-16 稽核 9 M1：0050 12-15 先補好又被丟）。停市 K 棒的收盤會和前一天一樣，一併要求
+    vol, cl = df["volume"], df["close"]
+    if len(df) > 15 and (vol.iloc[-70:-10].fillna(0) > 0).mean() > 0.9:
+        prev = cl.shift(1)
+        stale = [d for d in df.index[-10:] if vol[d] == 0 and abs(cl[d] / prev[d] - 1) < 1e-9]
         df.attrs["dropped_zero_volume"] = [d.date().isoformat() for d in stale]
         df = df.drop(stale)
     # 盤中執行時，最後一根是當天的即時價，不是收盤價；交易所收盤 5 分鐘內（含）以前把它拿掉。

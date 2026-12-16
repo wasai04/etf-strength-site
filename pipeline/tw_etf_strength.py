@@ -148,12 +148,37 @@ def region_of(code, fund_types):
     return "海外" if f["是否包含國外成分股"] == "是" else "國內"
 
 
-def fix_splits(s, lev):
+def apply_split_events(s, events):
+    """依 Yahoo 的分割事件校正（fix_splits() 的第一步；美股腳本只用這一步）。回傳 (序列, 修正紀錄)；
+    紀錄的 mult 是乘在事件日以前價格上的倍數，美股拿它同步調整 close。"""
+    fixes = []
+    for ed, f in events:
+        # 比值接近 1 的不是分割（例：TSM 2009-07-15 的 201:200 是配股），當天漲跌和「已調整」分不出來，不碰
+        if abs(f - 1) < 0.2:
+            continue
+        after = s.index[(s.index >= ed) & (s.index <= ed + pd.Timedelta(days=3))]
+        if not len(after) or not (s.index < after[0]).any():
+            continue
+        d = after[0]
+        x = s[d] / s[s.index < d].iloc[-1]
+        if abs(x / f - 1) > 0.25:
+            continue
+        s = s.copy()
+        s[s.index < d] = s[s.index < d] * f
+        fixes.append({"date": d.date().isoformat(), "factor": f if f >= 1 else f"1/{round(1 / f)}", "mult": f,
+                      "residual_ret": round(float(x / f - 1), 4), "source": "yahoo_event"})
+    return s, fixes
+
+
+def fix_splits(s, lev, events=()):
     """Yahoo 偶爾沒把分割前的價格調整（例：0052 2025-11-17 1 拆 7）。單日漲跌接近 1/n 或 n 倍（n=2～20），
     取殘差最小的 n；殘差在 ±5%（槓桿型 ±10%）以內，而且前後各 10 個交易日價格平穩（最高÷最低 < 1.3；排除 00887
-    2024-10 那種溢價暴衝），就當成分割，把前面的價格乘上 1/n 或 n。回傳 (序列, 修正紀錄)。"""
+    2024-10 那種溢價暴衝），就當成分割，把前面的價格乘上 1/n 或 n。回傳 (序列, 修正紀錄)。
+    events＝Yahoo 的分割事件 [(日期, 價格比)]（fetchlib.yahoo() 的 attrs["splits"]）：事件日（或之後 3 天內第一筆）的漲跌
+    和價格比相差 ±25% 以內就直接校正，不看前後是否平穩（2026-12-16 稽核 9 M3：0053 12-08 一拆八，Yahoo 有事件、價格沒調，
+    舊規則要等分割後滿 5 個交易日；台股分割前停牌數天，停牌期間的漲跌會讓殘差到 −7%）。已調整過的（當天漲跌接近 0）不動。"""
     tol = 0.10 if lev else 0.05
-    fixes = []
+    s, fixes = apply_split_events(s, events)
     r = s / s.shift(1)
     for d, x in r.dropna().items():
         if abs(x - 1) <= 0.45:
@@ -430,8 +455,10 @@ def check_prices(t, s, domestic, lev, ref, cache, log):
     if not days:
         return s
     months = sorted({pd.Timestamp(d.year, d.month, 1) for d in days})
+    # 前一個月也抓：月初第一個交易日的「官方前一個成交日」在上個月，沒抓就永遠比不到（2026-12-16 稽核 9 L2）
+    fetch = sorted(set(months) | {m - pd.DateOffset(months=1) for m in months})
     off = {}
-    for mth in months:
+    for mth in fetch:
         got = official_month(t, mth, cache)
         if "error" in got:
             log.append({"ticker": t, "month": mth.strftime("%Y-%m"), "action": "官方資料抓不到", "error": got["error"]})
@@ -445,8 +472,15 @@ def check_prices(t, s, domestic, lev, ref, cache, log):
         if pd.Timestamp(d.year, d.month, 1) not in months or d not in off:
             continue
         before = [k for k in off if k < d]
-        if not before or max(before) != s.index[i - 1]:
-            continue  # Yahoo 的前一筆要剛好是官方的前一個成交日，兩邊的漲跌才是同一段
+        if not before:
+            continue
+        # Yahoo 的前一筆要是官方的前一個成交日，兩邊的漲跌才是同一段。例外：中間多出的 Yahoo K 棒都是停牌的複製價
+        # （收盤和官方前一個成交日一樣；台股分割前停牌數天就是這樣，2026-12-16 稽核 9 M3），漲跌也是同一段
+        pb = max(before)
+        if pb != s.index[i - 1]:
+            extra = s[(s.index > pb) & (s.index < d)]
+            if pb not in s.index or pb > s.index[i - 1] or not ((extra / s[pb] - 1).abs() < 1e-6).all():
+                continue
         diff = r.iloc[i] - off[d]
         if abs(diff) > 0.02:
             fixed.iloc[i] = off[d]
@@ -544,7 +578,8 @@ def export_page_data(a, keep, px, b, mkt, end, out, backfills=()):
         i0 = next(i for i, v in enumerate(p) if v is not None)
         dp, pk = delta_pack(p[i0:])
         etfs.append({"c": r["code"], "n": r["name"], "r": r["region"], "t": etype(r["code"], r["name"], r["kind"]),
-                     "first": px[t].index[0].date().isoformat(), "i0": i0, "pk": pk, "p": dp})
+                     "first": px[t].index[0].date().isoformat(), "i0": i0, "pk": pk, "p": dp,
+                     "last": px[t][px[t].index <= end].index[-1].date().isoformat()})  # 實際最後一筆（之後是沿用），check_data 用
     data = {"end": end.date().isoformat(), "enc": "d1", "bench": a.bench, "market": a.market, "export_start": EXPORT_START,
             "defaults": {"weeks": 1, "burst": a.burst, "tie": a.tie, "near_dd": a.near_dd, "crash": a.crash, "verify_tie": a.verify_tie,
                          "hv": a.hv, "epth": a.epth},
@@ -593,7 +628,7 @@ def main():
         try:
             df = yahoo_deadline(t)
             lev = t.split(".")[0].endswith("L")
-            px[t], fx = fix_splits(df["adj"].dropna(), lev)
+            px[t], fx = fix_splits(df["adj"].dropna(), lev, df.attrs.get("splits", ()))
             px[t], pre = drop_prelisting(px[t])
             if pre:
                 prelist[t] = pre
@@ -606,6 +641,12 @@ def main():
             px[t] = check_prices(t, px[t], dom, lev, ref, ocache, checks)
             if r0 is not None:
                 px[t] = backfill_official(t, px[t], r0["list_date"], a.asof, ocache, backfills)
+            # 一筆都沒有時（盤中、空收盤、停市的 K 棒都丟掉之後）不能留著：後面在 try 外取 index[0] 會讓整支腳本當掉
+            # （2026-12-16 稽核 9 H1：週一台北 09:00 的重試，美國節點只回當天盤中一筆的新 ETF 就會這樣）
+            if px[t].empty:
+                del px[t]
+                fails[t] = "Yahoo 沒有收盤資料（丟掉盤中、空收盤、停市的 K 棒後是 0 筆）"
+                continue
             lim = 0.45 if lev else 0.25
             r = px[t].pct_change().dropna()
             for d, v in r[r.abs() > lim].items():
