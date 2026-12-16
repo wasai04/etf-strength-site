@@ -116,7 +116,7 @@ function emptyState(svg, text) { const v = svg.viewBox.baseVal; svg.innerHTML = 
 // ── 散布圖（標準化 C 階段，2026-11-20）：總覽散布圖、槓桿散布圖都用 scatterChart，頁面只給點、參考線、預設範圍；新的散布圖照用
 // s = { W, H, m, clip, base（預設範圍 x0 x1 y0 y1）, view（縮放後的範圍，沒縮放是 null）, xTitle, yTitle, dp（點座標取幾位小數，沒給不取）,
 //   under(G)：點底下、裁在繪圖區裡的東西（象限底色、線的名字）, over(G)：不裁切的說明字（象限說明）,
-//   points: [{ x, y, r, fill, fo（fill-opacity）, stroke, sw（stroke-width）, c（data-c：點一下標註）, tip（data-tip）, ring（外圈：類別和預設不同）, target（基準的靶心） }]（後面的畫在上面）,
+//   points: [{ x, y, r, fill, fo（fill-opacity）, stroke, sw（stroke-width）, c（data-c：點一下標註）, tip（data-tip）, ring（外圈：類別和預設不同）, target（基準的靶心，畫在參考線上面） }]（後面的畫在上面）,
 //   refs(G)：參考線清單（給 refLines，畫在點的上面）, labels: [{ c, x, y }]（標註的深色方框） }
 // G＝{ sx, sy, x0, x1, y0, y1, m, W, H }。回傳 G 加上 view（夾過範圍限制的縮放範圍，沒縮放是 null），頁面存回去給 panZoom
 function scatterChart(svg, s) {
@@ -127,14 +127,18 @@ function scatterChart(svg, s) {
   let g = A.g;
   const u = s.under ? s.under(G) : ""; if (u) g += `<g clip-path="url(#${s.clip})">${u}</g>`;
   if (s.over) g += s.over(G);
-  g += `<g clip-path="url(#${s.clip})">` + s.points.map(p => {
+  const dot = p => {
     const cx = f(G.sx(p.x)), cy = f(G.sy(p.y)), c = `cx="${cx}" cy="${cy}"`;
     return (p.ring ? `<circle ${c} r="9" fill="none" stroke="var(--fg)" stroke-width="1.5"/>` : "")
       + (p.target   // 靶心：深色外圈、淺色環、深色中心，最外面一圈透明的接滑鼠
         ? `<circle ${c} r="8" fill="var(--fg)"/><circle ${c} r="5.5" fill="var(--panel)"/><circle ${c} r="3" fill="var(--fg)"/><circle ${c} r="9" fill="transparent"${hit(p)}></circle>`
         : `<circle ${c} r="${p.r}" fill="${p.fill}"${at("fill-opacity", p.fo)}${at("stroke", p.stroke)}${at("stroke-width", p.sw)}${hit(p)}></circle>`);
-  }).join("") + `</g>`;
+  };
+  g += `<g clip-path="url(#${s.clip})">` + s.points.filter(p => !p.target).map(dot).join("") + `</g>`;
   if (s.refs) g += refLines(s.refs(G), s.clip);
+  // 基準的靶心畫在參考線（基準十字虛線、划算線）上面：虛線就是從基準拉出來的，靶心被線壓住會看不清（JC 2026-12-16）
+  const tg = s.points.filter(p => p.target);
+  if (tg.length) g += `<g clip-path="url(#${s.clip})">` + tg.map(dot).join("") + `</g>`;
   if (s.labels) g += markLabels(s.labels.map(l => ({ c: l.c, x: G.sx(l.x), y: G.sy(l.y) })), [], { x0: m.l, y0: m.t, x1: W - m.r, y1: H - m.b });
   svg.innerHTML = g;
   return { ...G, view: s.view ? v : null };
