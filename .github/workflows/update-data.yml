@@ -1,9 +1,10 @@
 # 每週更新資料並發布網站。規劃與手動操作方式見 pipeline/README.md。
 #
-# 排程：每週六、日、一的 UTC 01:00（台北早上 9 點）。週六成功後，週日、週一看到這週已經有資料就跳過；
-#       週六失敗（抓不到、檢查沒過）時，週日、週一自動重試。
+# 排程：每週六、日、一的 UTC 01:00（台北早上 9 點）。週六成功後，週日、週一看到這週已經有資料就不重抓，
+#       只重新發布同一版（補救部署失敗）；週六失敗（抓不到、檢查沒過）時，週日、週一自動重試。
+#       組網站或發布失敗會開「網站部署失敗」Issue。
 # 手動：Actions 頁 → update-data → Run workflow
-#       mode=update   重抓資料（和排程一樣）
+#       mode=update   重抓資料（和排程一樣）；勾 force 時這週已經有資料也重抓（先刪掉這週的 Release）
 #       mode=redeploy 不重抓，用 tag 指定的那一版資料重新發布（空白＝最新一版）；退回上一版、改了程式要重新發布時用
 # push 到 main：只重新發布（用最新一版資料＋新程式）
 name: update-data
@@ -24,6 +25,10 @@ on:
         description: "redeploy 用哪一版（例如 data-2026-11-13）；空白＝最新一版"
         required: false
         default: ""
+      force:
+        description: "update 時這週已經有資料也重抓（先刪掉這週的 Release 再建；發現錯價要重算時用）"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore:
@@ -36,9 +41,8 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: update-data
-  cancel-in-progress: false
+# 同時只跑一個的限制分在 job 上（2026-12-16 稽核 9 L4）：放在整個 workflow 時，GitHub 只留最新一個等待中的執行，
+# 排程在等待時連續進來兩次 push，排程就被取消。push 不會跑 data job，所以 data 自己一組就不會被 push 擠掉。
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -49,6 +53,9 @@ jobs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'update')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency:
+      group: update-data-data
+      cancel-in-progress: false
     outputs:
       tag: ${{ steps.asof.outputs.tag }}
       skip: ${{ steps.asof.outputs.skip }}
@@ -62,8 +69,12 @@ jobs:
           tag="data-$asof"
           echo "asof=$asof" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "這週（$tag）已經更新過，跳過"
+          if gh release view "$tag" >/dev/null 2>&1 && [ "${{ inputs.force }}" = "true" ]; then
+            echo "這週（$tag）已經有資料，手動選了 force：刪掉這版重抓"
+            gh release delete "$tag" --yes --cleanup-tag
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "$tag" >/dev/null 2>&1; then
+            echo "這週（$tag）已經更新過，不重抓（下面照樣重新發布這一版，補救上次部署失敗）"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -153,9 +164,14 @@ jobs:
   # GitHub 的 artifact 清單偶爾還查不到剛上傳的檔，發布失敗（2026-11-17、11-26 都發生過；重跑同一個 run 會撞到兩份 artifact，要另跑 redeploy）。
   build:
     needs: data
-    # 資料更新成功、push、手動 redeploy 時發布；資料更新失敗、或這週已經更新過（重試日跳過）就不發布
-    if: always() && (needs.data.result == 'skipped' || (needs.data.result == 'success' && needs.data.outputs.skip != 'true'))
+    # 資料更新成功、push、手動 redeploy 時發布；資料更新失敗就不發布。
+    # 重試日（這週已經有資料、data 跳過抓取）也重新發布同一版（2026-12-16 稽核 9 H2）：週六 Release 建好、部署卻失敗時，
+    # 原本週日、週一看到 tag 就整個跳過，網站停在上一版一整週；重新發布同一版沒有副作用，約 1 分鐘。
+    if: always() && (needs.data.result == 'skipped' || needs.data.result == 'success')
     runs-on: ubuntu-latest
+    concurrency:
+      group: update-data-build
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -165,6 +181,8 @@ jobs:
         # 2026-12-05 排程因此發布了上一版（data-2026-11-27，和 data-2026-12-04 同標在 5da6e72）。上面「下載上一版」也一樣。
         run: |
           tag="${{ needs.data.outputs.tag || inputs.tag }}"
+          # 重試日（這週已經有資料、沒重抓）用清單上最新一版：週六之後手動發布過修正版（data-日期-fix）時，不會被蓋回原版
+          if [ "${{ needs.data.outputs.skip }}" = "true" ]; then tag=""; fi
           if [ -z "$tag" ]; then
             tag=$(gh release list --limit 20 --json tagName --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.tagName) | last | .tagName // ""')
           fi
@@ -190,9 +208,34 @@ jobs:
     needs: build
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    concurrency:
+      group: update-data-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+
+  # 組網站或發布失敗時開 Issue（2026-12-16 稽核 9 H2：原本只有抓資料失敗會開，部署失敗只有 GitHub 的通知信）；
+  # 之後部署成功就關掉。和資料失敗的 Issue 分開（標題不同、同一個標籤）。
+  notify:
+    needs: [build, deploy]
+    if: always() && needs.build.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 部署失敗開 Issue／成功關掉
+        env:
+          GH_REPO: ${{ github.repository }}
+          TITLE: 網站部署失敗
+        run: |
+          open=$(gh issue list --label "$ISSUE_LABEL" --state open --search "in:title $TITLE" --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // \"\"")
+          if [ "${{ needs.build.result }}" = "success" ] && [ "${{ needs.deploy.result }}" = "success" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "已重新部署成功（[執行紀錄](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})）。"; fi
+            exit 0
+          fi
+          body="組網站：${{ needs.build.result }}，發布：${{ needs.deploy.result }}。網站維持上一次成功部署的版本。資料已存成 Release 的話，下一次排程（週日、週一）會自動重新發布；也可以手動跑 redeploy。執行紀錄：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh label create "$ISSUE_LABEL" --color D93F0B --description "資料自動更新" --force >/dev/null
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"
+          else gh issue create --title "$TITLE" --label "$ISSUE_LABEL" --body "$body"; fi
