@@ -14,8 +14,8 @@ import pandas as pd
 _getaddrinfo = socket.getaddrinfo
 socket.getaddrinfo = lambda host, port, family=0, *a, **k: _getaddrinfo(host, port, socket.AF_INET, *a, **k)
 
-WEB_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                        "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
+# 照實寫，不冒充瀏覽器（2026-12-06 規則；2026-12-13 實測 Yahoo 日線、TWSE、TPEx、ISIN、openapi、nasdaqtrader 都照收）
+WEB_UA = {"User-Agent": "personal-portfolio-monitor/1.0 (personal research script)"}
 
 
 def _fetch(open_fn, req, tries=3, total=90):
