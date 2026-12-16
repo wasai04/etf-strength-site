@@ -47,6 +47,8 @@
       第一筆和下一筆相隔超過 20 天、價差超過 5% 的，第一筆丟掉（drop_prelisting()），紀錄在 meta.json 的 prelisting_drops。
       一般新 ETF 開頭 5～9 天固定在發行價附近的不動（沒有漲跌，不影響報酬）。
     - 單日還原價漲跌超過 25%（槓桿型 45%）列在 meta.json 的 suspect_jumps，通常是分割或配息調整錯誤，要查。
+    - Yahoo 美國節點對少數新掛牌的只回最新一天（2026-12-16 實測 00420A、009833），backfill_official() 用官方日漲跌幅
+      補到上市日，紀錄在 meta.json 的 official_backfill，也寫進資料檔給 check_data.py 列進 Release 說明。
     - Yahoo 的價格會有壞點（例：00631L 2015-08-24 Yahoo 是 −33.6%，證交所是 −10.6%）。suspects() 挑出可疑的日子
       （暴漲暴跌又回來、國內 ETF 超過漲跌幅限制、國內正 2 偏離 2 倍指數），check_prices() 拿證交所／櫃買中心的官方漲跌幅核對，
       差超過 2% 的改用官方的。每一筆核對結果記在 meta.json 的 price_checks（改用官方／官方一致，保留／官方資料抓不到）。
@@ -317,6 +319,40 @@ def verify(adj, b, end, eps, tie):
     return bool(had and diff >= -tie), diff
 
 
+def backfill_official(t, s, list_date, end, cache, log, ratio=0.6, max_days=400):
+    """Yahoo 美國節點對少數新掛牌台股只回最新一天（2026-12-16 在 GitHub Actions 實測：00420A、009833 不管查哪個範圍
+    都只有 1 筆，本機查卻有完整歷史；PIPELINE「新掛牌的頭幾週只有最新一天」）。
+    上市不滿 max_days 天、Yahoo 筆數少於上市以來平日數 × ratio 時，用官方日漲跌幅（official_month，參考價已含除息）
+    從上市日連乘到 Yahoo 的第一天，在那天對齊 Yahoo 的價格，接在前面；Yahoo 有的日子照舊用 Yahoo。回傳序列。"""
+    ld = pd.to_datetime(str(list_date).replace("/", "-"), errors="coerce")
+    end = pd.Timestamp(end)
+    if pd.isna(ld) or not len(s) or (end - ld).days > max_days or s.index[0] <= ld:
+        return s
+    need = len(pd.bdate_range(ld, end))
+    if need < 5 or len(s[s.index >= ld]) >= need * ratio:
+        return s
+    off = {}
+    for mth in pd.date_range(ld.to_period("M").to_timestamp(), s.index[0], freq="MS"):
+        got = official_month(t, mth, cache)
+        if "error" in got:
+            log.append({"ticker": t, "action": "官方資料抓不到，沒補", "month": mth.strftime("%Y-%m"), "error": got["error"]})
+            return s
+        off.update(got)
+    days = sorted(d for d in off if ld <= d <= s.index[0])
+    if len(days) < 2 or days[-1] != s.index[0]:
+        log.append({"ticker": t, "action": "官方資料接不上 Yahoo 第一天，沒補", "yahoo_first": s.index[0].date().isoformat(),
+                    "official_days": len(days)})
+        return s
+    v = [1.0]
+    for d in days[1:]:   # 上市第一天的漲跌是對承銷價，不用；從第一天的收盤起算
+        v.append(v[-1] * (1 + off[d]))
+    pre = pd.Series(v, index=pd.DatetimeIndex(days)) * (s.iloc[0] / v[-1])
+    out = pd.concat([pre.iloc[:-1], s])
+    log.append({"ticker": t, "action": "Yahoo 筆數太少，用官方日漲跌幅補到上市日", "list_date": ld.date().isoformat(),
+                "yahoo_rows": int(len(s)), "added": int(len(pre) - 1), "first": out.index[0].date().isoformat()})
+    return out
+
+
 def drop_prelisting(s, gap_days=20, jump=0.05):
     """開頭孤立的假價格：第一筆和下一筆相隔超過 gap_days 天、價格差超過 jump，第一筆丟掉。回傳 (序列, 紀錄或 None)。
     （例：00637L 2015-02-05 一筆 9.13，下一筆是上市日 2015-05-06 的 20；匯出時往前補值會變成 54 天固定價。）"""
@@ -484,7 +520,7 @@ def delta_pack(p):
     return out, k
 
 
-def export_page_data(a, keep, px, b, mkt, end, out):
+def export_page_data(a, keep, px, b, mkt, end, out, backfills=()):
     """拉桿頁面的資料：EXPORT_START 起每個 0050 交易日的含息還原價（各檔對齊到 0050 的交易日，上市前為 null、
     中間缺的日子沿用前一天），加上大盤指數。頁面用它算任意期間的報酬、回撤、定投、beta 和分類，
     算法和 window_metrics()、label() 相同；1／3／5 年在預設門檻下應重現 metrics.csv 的 label。"""
@@ -513,7 +549,10 @@ def export_page_data(a, keep, px, b, mkt, end, out):
             "defaults": {"weeks": 1, "burst": a.burst, "tie": a.tie, "near_dd": a.near_dd, "crash": a.crash, "verify_tie": a.verify_tie,
                          "hv": a.hv, "epth": a.epth},
             "dates": [int((d - pd.Timestamp("1970-01-01")).days) for d in dates],
-            "bench_p": aligned(b), "market_p": aligned(mkt), "skipped": skipped, "etfs": etfs}
+            "bench_p": aligned(b), "market_p": aligned(mkt), "skipped": skipped, "etfs": etfs,
+            # 給 check_data.py 列進 Release 說明（meta.json 不上傳）
+            "official_backfill": [f"{x['ticker'].split('.')[0]}：{x['action']}" + (f"（補 {x['added']} 筆，從 {x['first']} 起）" if "added" in x else "")
+                                  for x in backfills]}
     os.makedirs(os.path.dirname(os.path.abspath(a.export)), exist_ok=True)
     with open(a.export, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -545,7 +584,7 @@ def main():
     lst["fund_type"] = lst["code"].map(lambda c: fund_types.get(c, {}).get("基金類型"))
     keep = lst[lst["excluded"] == ""].copy()
 
-    px, fails, jumps, splits, prelist, checks, ocache = {}, {}, [], {}, {}, [], {}
+    px, fails, jumps, splits, prelist, checks, ocache, backfills = {}, {}, [], {}, {}, [], {}, []
     mkt = yahoo_deadline(a.market)["close"].dropna()
     info = {r["yahoo"]: r for _, r in keep.iterrows()}
     for t in [a.bench] + keep["yahoo"].tolist():
@@ -565,6 +604,8 @@ def main():
             name, dom = (r0["name"], r0["region"] == "國內") if r0 is not None else ("", True)
             ref = (px.get(a.bench) if "50" in name else mkt if "加權" in name else None) if lev and dom else None
             px[t] = check_prices(t, px[t], dom, lev, ref, ocache, checks)
+            if r0 is not None:
+                px[t] = backfill_official(t, px[t], r0["list_date"], a.asof, ocache, backfills)
             lim = 0.45 if lev else 0.25
             r = px[t].pct_change().dropna()
             for d, v in r[r.abs() > lim].items():
@@ -616,7 +657,7 @@ def main():
     out = pd.DataFrame(rows)
     out.to_csv(os.path.join(a.out, "metrics.csv"), index=False, encoding="utf-8-sig")
     if a.export:
-        export_page_data(a, keep, px, b, mkt, end, out)
+        export_page_data(a, keep, px, b, mkt, end, out, backfills)
     meta = {"asof_requested": a.asof, "end": end.date().isoformat(),
             "starts": {str(k): v.date().isoformat() for k, v in starts.items()},
             "burst": a.burst, "tie": a.tie, "verify_tie": a.verify_tie, "near_dd": a.near_dd, "crash": a.crash,
@@ -624,7 +665,7 @@ def main():
             "n_listed": int(len(lst)), "n_kept": int(len(keep)),
             "excluded_counts": lst[lst["excluded"] != ""]["excluded"].value_counts().to_dict(),
             "n_per_window": out.groupby("window").size().to_dict(), "fetch_fail": fails, "split_fixes": splits, "prelisting_drops": prelist,
-            "suspect_jumps": jumps, "price_checks": checks,
+            "suspect_jumps": jumps, "price_checks": checks, "official_backfill": backfills,
             "generated": dt.datetime.now().isoformat(timespec="seconds")}
     with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1, default=str)

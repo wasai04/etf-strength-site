@@ -14,6 +14,10 @@
     - 抓不到、被跳過的代號（skipped）
     - 漲跌異常的檔（不到 2% 時）
     - 和上一版相比消失或新出現的代號
+    - 最近 10 個交易日單日漲跌超過 25%（台股槓桿 45%、美股槓桿與加密貨幣 60%）的：多半是配息或分割還沒調整
+      （2026-12-16 加：PDBC 2026-12-03 年底大額配息，Yahoo 晚一週才算進還原價，data-2026-12-04 記成 −25.5%）
+    - 第一筆價格的日期比上一版晚的（歷史變短）；台股用官方資料補到上市日的（official_backfill）
+      （2026-12-16 加：Yahoo 美國節點對 00420A、009833 只回最新一天，連續四版都沒人發現）
 """
 import argparse
 import datetime as dt
@@ -67,6 +71,24 @@ def is_wild(x, market):
     return bool(x.get("x")) or x.get("z") == "加密貨幣"
 
 
+def recent_jumps(new, market, n=10):
+    """最近 n 個交易日裡，單日漲跌超過門檻的（代號 日期 漲跌）。"""
+    dates, out = new["dates"], []
+    lo = len(dates) - n
+    for x in new["etfs"]:
+        if is_wild(x, market):
+            lim = 0.45 if market == "tw" else 0.60
+        else:
+            lim = 0.25
+        i0, p = x.get("i0", 0), x["p"]
+        for k in range(max(1, lo - i0), len(p)):
+            a, b = p[k - 1], p[k]
+            if a and b and abs(b / a - 1) > lim:
+                d = dt.date(1970, 1, 1) + dt.timedelta(days=dates[i0 + k])
+                out.append(f"{x['c']} {d.isoformat()[5:]} {(b / a - 1) * 100:+.1f}%")
+    return out
+
+
 def check(market, new, nsize, prev, psize, hard, soft):
     tag = {"tw": "台股", "us": "美股"}[market]
     if new is None:
@@ -86,8 +108,19 @@ def check(market, new, nsize, prev, psize, hard, soft):
                     f"{'、'.join(new['list_gone'])}")
     if new.get("list_note"):
         soft.append(f"{tag}：{new['list_note']}")
+    if new.get("official_backfill"):
+        soft.append(f"{tag}：Yahoo 歷史不完整、用官方資料處理的：{'；'.join(new['official_backfill'])}")
+    jumps = recent_jumps(new, market)
+    if jumps:
+        soft.append(f"{tag}：最近 10 個交易日單日漲跌過大（常是配息或分割還沒調整，要查）：{'、'.join(jumps[:30])}"
+                    + ("…" if len(jumps) > 30 else ""))
     if prev is None:
         return
+    pf = {x["c"]: x.get("first") for x in prev["etfs"]}
+    later = [f"{x['c']}（{pf[x['c']]} → {x['first']}）" for x in new["etfs"]
+             if pf.get(x["c"]) and x.get("first") and x["first"] > pf[x["c"]]]
+    if later:
+        soft.append(f"{tag}：第一筆價格的日期比上一版晚（歷史變短）：{'、'.join(later[:30])}" + ("…" if len(later) > 30 else ""))
     if new["end"] <= prev["end"]:
         hard.append(f"{tag}：資料截止日 {new['end']} 沒有比上一版 {prev['end']} 新")
     n_prev = len(prev["etfs"])
