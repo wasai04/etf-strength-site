@@ -763,7 +763,9 @@ function applyState(q) {
   if (mk.includes("@q1") && scState) { scState.rows.filter(r => r.x.c !== BN && r.m.cagr > scState.B.cagr && r.m.mdd > scState.B.mdd).forEach(r => marks.add(r.x.c)); render(); }
 }
 bindInsBar();   // 情境列的 ×、還原設定、清除篩選（assets/ui.js）
-function resetSliders() { const d = D.defaults; $("weeks").value = d.weeks; $("burst").value = d.burst * 100; $("tie").value = d.tie * 100; $("vmax").value = 3; $("hv").value = (d.hv ?? 0.05) * 100; $("hvx").checked = false; $("epth").value = (d.epth ?? 0.15) * 100; epCache = null; }
+// 「回到預設門檻」只重設門檻（爆發段、接近基準、高波動、大跌），和 #pstat 的「門檻：」那行同一組；波動倍數上限、排除高波動是篩選，交給「清除篩選」（JC 2026-12-16 選 A）。換分區、載入時的 resetSliders() 兩組都重設
+function resetThresholds() { const d = D.defaults; $("weeks").value = d.weeks; $("burst").value = d.burst * 100; $("tie").value = d.tie * 100; $("hv").value = (d.hv ?? 0.05) * 100; $("epth").value = (d.epth ?? 0.15) * 100; epCache = null; }
+function resetSliders() { resetThresholds(); $("vmax").value = 3; $("hvx").checked = false; }
 
 showPage((location.hash || "").slice(1), false);
 addEventListener("hashchange", () => { if (D && location.hash.includes("?")) openShared(); else showPage(location.hash.slice(1), false); });
@@ -805,7 +807,7 @@ fetch("data.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); r
     render();
   }));
   document.querySelectorAll("#win button").forEach(b => b.onclick = () => { st.win = b.dataset.v; setSeg(st.win); render(); });
-  $("reset").onclick = () => { resetSliders(); render(); };
+  $("reset").onclick = () => { resetThresholds(); render(); };
   // 走勢圖：滑鼠移動就顯示；觸控是點一下顯示那一天，點圖外面收起
   bindEpCursor();   // 走勢圖的游標：滑鼠移動就顯示，觸控點一下顯示、點圖外面收起（assets/chart.js 的 lineCursor）
   bindHoverDismiss();   // 觸控點圖外面、捲動時收起走勢圖懸浮框（assets/chart.js）

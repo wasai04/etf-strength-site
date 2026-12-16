@@ -1065,7 +1065,9 @@ function zoneSliders() {
   const dd = D.defaults, DF = { weeks: dd.weeks + " 週", burst: f1(dd.burst) + "%", tie: f1(dd.tie) + "%", hv: f1(dd.hv ?? 0.05) + "%", epth: f1(dd.epth ?? 0.15) + "%" };
   document.querySelectorAll(".def").forEach(el => { el.textContent = DF[el.dataset.k]; });
 }
-function resetSliders() { zoneSliders(); const d = D.defaults; $("weeks").value = d.weeks; $("burst").value = d.burst * 100; $("tie").value = d.tie * 100; $("vmax").value = 3; $("hv").value = (d.hv ?? 0.05) * 100; $("hvx").checked = false; $("epth").value = (d.epth ?? 0.15) * 100; epCache = null; }
+// 「回到預設門檻」只重設門檻（爆發段、接近基準、高波動、大跌），和 #pstat 的「門檻：」那行同一組；波動倍數上限、排除高波動是篩選，交給「清除篩選」（JC 2026-12-16 選 A）。換分區、載入時的 resetSliders() 兩組都重設
+function resetThresholds() { zoneSliders(); const d = D.defaults; $("weeks").value = d.weeks; $("burst").value = d.burst * 100; $("tie").value = d.tie * 100; $("hv").value = (d.hv ?? 0.05) * 100; $("epth").value = (d.epth ?? 0.15) * 100; epCache = null; }
+function resetSliders() { resetThresholds(); $("vmax").value = 3; $("hvx").checked = false; }
 
 
 // ===== 美股版：分區與扣稅 =====
@@ -1369,7 +1371,7 @@ fetch("data.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); r
     render();
   }));
   document.querySelectorAll("#win button").forEach(b => b.onclick = () => { st.win = b.dataset.v; setSeg(st.win); render(); });
-  $("reset").onclick = () => { resetSliders(); render(); };
+  $("reset").onclick = () => { resetThresholds(); render(); };
   // 走勢圖：滑鼠移動就顯示；觸控是點一下顯示那一天，點圖外面收起
   bindEpCursor();   // 走勢圖的游標：滑鼠移動就顯示，觸控點一下顯示、點圖外面收起（assets/chart.js 的 lineCursor）
   lineCursor($("lvNav"), { state: () => lvNavState, focus: lvFocus, tip: lvTip });   // 槓桿走勢圖同一套
