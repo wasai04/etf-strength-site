@@ -80,8 +80,10 @@ function axes(s) {
   let g = s.clip ? `<clipPath id="${s.clip}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath>` : "";
   for (let v = Math.ceil(y0 / ys - 1e-9) * ys; v <= y1 + 1e-9; v += ys)
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" ${gl(v)}/><text x="${m.l - pad}" y="${sy(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  // 貼在圖框左右邊緣的 X 刻度往內對齊：置中會凸出去，左下角和最下面的 Y 刻度疊在一起（2026-12-16 檢查：美股各分區散布圖）
+  const xa = v => sx(v) - m.l < 12 ? "start" : W - m.r - sx(v) < 12 ? "end" : "middle";
   for (let v = Math.ceil(x0 / xs - 1e-9) * xs; v <= x1 + 1e-9; v += xs)
-    g += `<line y1="${m.t}" y2="${H - m.b}" x1="${sx(v)}" x2="${sx(v)}" ${gl(v)}/><text x="${sx(v)}" y="${H - m.b + CHART.xTickDy}" text-anchor="middle">${fmt(v)}</text>`;
+    g += `<line y1="${m.t}" y2="${H - m.b}" x1="${sx(v)}" x2="${sx(v)}" ${gl(v)}/><text x="${sx(v)}" y="${H - m.b + CHART.xTickDy}" text-anchor="${xa(v)}">${fmt(v)}</text>`;
   if (s.xTitle) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - CHART.titleDy}" text-anchor="middle">${s.xTitle}</text>`;
   if (s.yTitle) g += `<text x="${m.l}" y="${m.t - 9}">${s.yTitle}</text>`;
   return { g, sx, sy };
@@ -156,7 +158,7 @@ function drawChart(rows, B) {
   $("negnote").hidden = !negB;
   const G = scatterChart(svg, { W: 900, H: 420, m: CHART.scatterM, clip: "scClip", base: base0, view: scView, xTitle: "最大回撤", yTitle: "年化報酬 ↑",
     // 右上角（報酬更高、跌得更少）的底色，和划算線的名字
-    under: ({ sx, sy, x0, x1, y0, y1, m, H }) => {
+    under: ({ sx, sy, x0, x1, y0, y1, m, W, H }) => {
       let g = `<rect x="${sx(B.mdd)}" y="${sy(y1 + 10)}" width="${Math.max(0, sx(x1 + 10) - sx(B.mdd))}" height="${Math.max(0, sy(B.cagr) - sy(y1 + 10))}" fill="var(--quad)"/>`;
       if (B.rr > 0) {
         // 線名標在線進入畫面的那一端（左邊或上緣）；有象限說明時（沒縮放），字至少放在上緣往下 40px 的位置，避開左上角「報酬更高、跌得更深」
@@ -166,7 +168,9 @@ function drawChart(rows, B) {
         if (yl > y0 && yl < y1) g += `<text class="q" x="${sx(xl) + 6}" y="${Math.max(sy(yl) - 6, m.t + 12)}" style="fill:var(--calmar)">划算線</text>`;
       }
       // 基準年化是負的：年化 ÷ 回撤沒有意義，划算線不畫，改用「回撤有沒有比基準深」（就是那條直的虛線）
-      if (negB) g += `<text class="q" x="${sx(B.mdd) + 6}" y="${m.t + 34}" style="fill:var(--calmar)">划算線（${BN} 年化是負的，只看回撤）</text>`;
+      // 直線在右半邊時字寫在線的左邊（寫右邊會超出圖框，例：美股債券區 AGG 回撤約 −17%）
+      if (negB) { const lt = sx(B.mdd) > (m.l + W - m.r) / 2;
+        g += `<text class="q" x="${sx(B.mdd) + (lt ? -6 : 6)}" y="${m.t + 34}"${lt ? ' text-anchor="end"' : ""} style="fill:var(--calmar)">划算線（${BN} 年化是負的，只看回撤）</text>`; }
       return g;
     },
     over: ({ m, W, H }) => scView ? "" : `<text class="q4" x="${W - m.r - 6}" y="${m.t + 16}" text-anchor="end">報酬更高、跌得更少</text><text class="q4" x="${m.l + 6}" y="${m.t + 16}">報酬更高、跌得更深</text>`
