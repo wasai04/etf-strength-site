@@ -567,11 +567,15 @@ def export_page_data(a, keep, px, b, mkt, end, out, backfills=()):
         r[r.index < s.index[0]] = np.nan
         return [sig(x) for x in r.values]
 
-    etfs, skipped = [], []
+    etfs, skipped, not_listed = [], [], []
     for _, r in keep.iterrows():
         t = r["yahoo"]
         if t not in px or px[t].index[-1] < dates[0] or px[t].index[0] > end:
             skipped.append(t)
+            # ISIN 名單會先列出還沒掛牌的 ETF，這時沒有價格是正常的；另外記下來，檢查紀錄才不會和真的抓不到混在一起
+            ld = pd.to_datetime(str(r["list_date"]).replace("/", "-"), errors="coerce")
+            if pd.notna(ld) and ld > end:
+                not_listed.append({"c": t, "date": ld.date().isoformat()})
             continue
         # 上市前的 null 不存（約占一半），改存第一筆價格的位置 i0；頁面載入時補回 null
         p = aligned(px[t])
@@ -584,7 +588,7 @@ def export_page_data(a, keep, px, b, mkt, end, out, backfills=()):
             "defaults": {"weeks": 1, "burst": a.burst, "tie": a.tie, "near_dd": a.near_dd, "crash": a.crash, "verify_tie": a.verify_tie,
                          "hv": a.hv, "epth": a.epth},
             "dates": [int((d - pd.Timestamp("1970-01-01")).days) for d in dates],
-            "bench_p": aligned(b), "market_p": aligned(mkt), "skipped": skipped, "etfs": etfs,
+            "bench_p": aligned(b), "market_p": aligned(mkt), "skipped": skipped, "not_listed": not_listed, "etfs": etfs,
             # 給 check_data.py 列進 Release 說明（meta.json 不上傳）
             "official_backfill": [f"{x['ticker'].split('.')[0]}：{x['action']}" + (f"（補 {x['added']} 筆，從 {x['first']} 起）" if "added" in x else "")
                                   for x in backfills]}

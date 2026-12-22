@@ -11,7 +11,7 @@
     - 檔案大小和上一版差超過 30%（資料格式不同時不比）
     - 和上一版截止日相比漲跌異常的檔數超過 2%（一般 ETF 超過 ±40%，槓桿、加密貨幣超過 ±80%）
 只列出：
-    - 抓不到、被跳過的代號（skipped）
+    - 抓不到、被跳過的代號（skipped）；台股在截止日還沒掛牌的（not_listed）另外列，屬正常
     - 漲跌異常的檔（不到 2% 時）
     - 和上一版相比消失或新出現的代號
     - 最近 10 個交易日單日漲跌超過 25%（台股槓桿 45%、美股槓桿與加密貨幣 60%）的：多半是配息或分割還沒調整
@@ -137,8 +137,12 @@ def check(market, new, nsize, prev, psize, hard, soft, asof=None):
     soft.append(f"{tag}：資料截至 {new['end']}，{n_new} 檔，{nsize / 1e6:.1f} MB")
     if new["end"] > today:
         hard.append(f"{tag}：資料截止日 {new['end']} 晚於今天 {today}")
-    if new.get("skipped"):
-        soft.append(f"{tag}：抓不到或跳過的代號：{'、'.join(new['skipped'])}")
+    waiting = {x["c"]: x["date"] for x in new.get("not_listed", [])}
+    if waiting:
+        soft.append(f"{tag}：截止日還沒掛牌，正常跳過（掛牌後自動加入）：{'、'.join(f'{c}（{d} 上市）' for c, d in waiting.items())}")
+    missing = [c for c in new.get("skipped") or [] if c not in waiting]
+    if missing:
+        soft.append(f"{tag}：已掛牌但抓不到價格、跳過的代號（要查）：{'、'.join(missing)}")
     if new.get("list_asof"):
         soft.append(f"{tag}：名單更新日 {new['list_asof']}（新上市的要手動加入）")
     if new.get("list_gone"):
