@@ -626,7 +626,7 @@ HDEF,Xtrackers MSCI 歐澳遠東高股利收益股,,國際已開發,,確定,名�
 XSD,SPDR 標普半導體,,美國,,確定,Semiconductor,,
 ITB,iShares 美國房屋建築業,房屋建築,美國,,確定,名稱含 Home,,
 ACIO,Aptus 領口策略（主動）,,美國,,確定,名稱含 Collared,避險型,
-ARKB,ARK 21Shares 比特幣,比特幣,全球（含美國）,,確定,名稱含 Bitcoin,,
+TBIT,21Shares 比特幣,比特幣,全球（含美國）,,確定,名稱含 Bitcoin,,
 CLIP,Global X 1-3月美國國庫券,超短期債,美國,,確定,名稱含 T-Bill,,
 FAS,Direxion 3倍金融,金融,美國,,確定,3X Financial,,
 IYG,iShares 美國金融服務,,美國,,確定,Financials,,
